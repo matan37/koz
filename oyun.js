@@ -291,7 +291,8 @@
 
   function ciz() {
     const bilgi = harfBilgisi();
-    $("skor").textContent = `${toplamPuan()} / ${hedef()}`;
+    skoruYaz(toplamPuan());
+    sesDurumunuGuncelle();
     $("bolumSec").textContent = oyun.gun ? "Günlük" : `Bölüm ${oyun.bolum}`;
     const gunlukBekliyor = !oyun.gun && gunlukKaydi()?.asama !== "son";
     $("bolumSec").className = gunlukBekliyor ? "bekliyor" : "";
@@ -301,6 +302,45 @@
     eliCiz(bilgi);
     if (oyun.asama === "son") sonucuCiz();
     sahneyiCiz(bilgi);
+  }
+
+  // Puan hedefine sayarak çıkar. Yeni oyunda ya da hareket azaltılmışsa hemen yazılır.
+  let gorunenPuan = 0;
+  let skorIstegi = 0;
+  function skoruYaz(yeni) {
+    cancelAnimationFrame(skorIstegi);
+    const eski = gorunenPuan;
+    const yazdir = (puan) => {
+      gorunenPuan = puan;
+      $("skor").textContent = `${puan} / ${hedef()}`;
+    };
+    if (sakin || document.hidden || yeni <= eski || !oyun.kelimeler.length) return yazdir(yeni);
+    const basla = performance.now();
+    const adim = (simdi) => {
+      const t = Math.min(1, Math.max(0, (simdi - basla) / 500));
+      yazdir(Math.round(eski + (yeni - eski) * (1 - (1 - t) ** 3)));
+      if (t < 1) skorIstegi = requestAnimationFrame(adim);
+    };
+    yazdir(eski);
+    skorIstegi = requestAnimationFrame(adim);
+  }
+
+  function sesDurumunuGuncelle() {
+    const { yer, vakit } = Manzara.tema(temaSirasi());
+    Ses.yerAyarla(yer.ad, vakit.ad);
+    const rahat = buldu() || oyun.asama !== "av";
+    Ses.gerilimAyarla(rahat ? 0.4 : 1 - oyun.atis / baslangicAtisi(altin().length));
+  }
+
+  const SES_YAZISI = { efekt: "Ses: sadece efekt", hepsi: "Ses: efekt ve müzik", kapali: "Ses kapalı" };
+  function sesDugmesiniCiz() {
+    const cizgi = {
+      efekt: '<path d="M16 9.5a4 4 0 0 1 0 5"/>',
+      hepsi: '<path d="M16 9.5a4 4 0 0 1 0 5M18.8 6.5a8 8 0 0 1 0 11"/>',
+      kapali: '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>',
+    }[Ses.mod()];
+    $("ses").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5v-14l-5 4.5z"/>${cizgi}</svg>`;
+    $("ses").setAttribute("aria-label", `${SES_YAZISI[Ses.mod()]}. Değiştirmek için dokun.`);
   }
 
   const manzarayiCiz = () => Manzara.ciz($("arka"), temaSirasi());
@@ -460,20 +500,27 @@
     fazlayiYak(oyun.el, oyun.kul, buldu() ? "" : altin());
     kaydet(); // önce kaydet: animasyon sırasında sayfa kapansa da atış geri alınamaz
 
+    const vurusSesi = () => {
+      Ses.topVuruldu();
+      Ses.zincir(kopan.length);
+    };
     try {
       if (!sakin) {
         toplar = eskiToplar;
         sahneyiCiz();
+        Ses.ates();
         await Sahne.kivilcimUcur(yol);
+        vurusSesi();
         toplar = yeniToplar;
         sahneyiCiz();
         await Sahne.toplariDusur(gelen);
-      }
+      } else vurusSesi();
     } finally {
       toplar = yeniToplar;
       mesgul = false;
       ciz();
     }
+    if (oyun.atis === 1 && !buldu()) Ses.sonAtis();
     if (elTasti)
       ipucuGoster(
         oyun.kul.length > eskiKul
@@ -501,6 +548,7 @@
     if (mesgul || oyun.asama === "son" || secili.includes(sira) || secili.length >= EN_UZUN_KELIME) return;
     if (!eldekiHarfler()[sira]) return;
     secili.push(sira);
+    Ses.harf(secili.length - 1);
     ciz();
   }
 
@@ -510,6 +558,7 @@
     const kelime = harfler.map(({ harf }) => harf).join("");
     const hata = kelimeHatasi(kelime, oyun.kelimeler, SOZLUK);
     if (hata) {
+      Ses.hata();
       if (hata === "sozlukte-yok") kelimeyiSars();
       return ipucuGoster(HATALAR[hata](kelime), true);
     }
@@ -540,6 +589,11 @@
     if (altinMi) ipucuGoster(`Altın kelime! ${puan} puan, +${ALTIN_BONUSU} bonus`);
     else ipucuGoster(`${buyuk(kelime)}: +${puan} puan${ek ? `, +${ek} atış` : ""}`);
     if (!sakin && (altinMi || kelime.length >= 5)) Sahne.hayvanSevin();
+    Ses.renkler(renkler);
+    if (altinMi) Ses.altin();
+    else if (ek) Ses.ekAtis();
+    if (altinMi) Pikseller.altinKelime();
+    else if (renkler.includes("gri")) Sahne.kulTuttur();
     await bekle(1000 + kelime.length * 40);
 
     mesgul = false;
@@ -571,6 +625,8 @@
   function kulKelimesiniSec(kelime) {
     const dahaIyi = !oyun.kulKelimesi || tamPuan(kelime) > tamPuan(oyun.kulKelimesi);
     if (dahaIyi) oyun.kulKelimesi = kelime;
+    if (dahaIyi) Ses.ekAtis();
+    else Ses.sil();
     secili = [];
     kaydet();
     ciz();
@@ -600,6 +656,8 @@
     } else if (oyun.asama === "kul") {
       if (!oyun.kulKelimesi && !bitirOnaylandi("Külden kelime kurmadın. Yine de bitirmek için tekrar bas.")) return;
       oyun.asama = "son";
+      if (buldu()) Pikseller.bolumGecildi();
+      Ses.bitti(buldu());
       const yildiz = yildizDurumu().filter(Boolean).length;
       if (oyun.gun) {
         yaz("koz:seri", seriGuncelle(seriOku(), oyun.gun, yildiz, toplamPuan()));
@@ -637,8 +695,9 @@
   // ---------- Girdi ----------
 
   function harfSil() {
-    if (mesgul) return;
+    if (mesgul || !secili.length) return;
     secili.pop();
+    Ses.sil();
     ciz();
   }
 
@@ -707,6 +766,12 @@
     $("tekrar").onclick = () => oyunuAc(yeniOyun({ bolum: oyun.bolum }));
     $("sonraki").onclick = () => (oyun.gun ? bolumeDon() : oyunuAc(yeniOyun({ bolum: oyun.bolum + 1 })));
     $("paylas").onclick = sonucuKopyala;
+    sesDugmesiniCiz();
+    $("ses").onclick = () => {
+      Ses.modDegistir();
+      sesDugmesiniCiz();
+      ipucuGoster(SES_YAZISI[Ses.mod()], true);
+    };
     $("yardim").onclick = () => $("kural").showModal();
     $("bolumSec").onclick = () => {
       if (mesgul) return;

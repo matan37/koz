@@ -1,23 +1,108 @@
-# KÖZ
+<div align="center">
 
-Türkçe harf vurma ve kelime oyunu. Saf HTML, CSS ve JavaScript, kurulum gerekmez.
+<a href="https://matan37.github.io/koz/"><img src="gorseller/afis.svg" width="100%" alt="KÖZ: Harfleri vur, kelime kur, altın kelimeyi bul"></a>
 
-Harf toplarını vur, elindekilerle kelime kur, gizli altın kelimeyi ara. Tutmayan harfler küle gider,
-oyun sonunda külden bir kelime daha çıkarırsın. 30 bölüm ve her gün yenilenen günün oyunu var.
+<br>
 
-Oynamak için `index.html` dosyasını tarayıcıda aç.
+<a href="https://matan37.github.io/koz/"><img src="https://img.shields.io/badge/%C5%9E%C4%B0MD%C4%B0%20OYNA-f2701d?style=for-the-badge" height="46" alt="Şimdi oyna"></a>
+
+**Ücretsiz. Kurulum yok. Telefonda da bilgisayarda da çalışır.**
+
+![HTML](https://img.shields.io/badge/HTML-2c2629?style=flat-square&logo=html5&logoColor=ff9a2e)
+![CSS](https://img.shields.io/badge/CSS-2c2629?style=flat-square)
+![JavaScript](https://img.shields.io/badge/JavaScript-2c2629?style=flat-square&logo=javascript&logoColor=ffc93c)
+![Kütüphanesiz](https://img.shields.io/badge/kurulum-gerekmez-e2461d?style=flat-square)
+
+</div>
+
+---
+
+<table>
+<tr>
+<td width="340"><img src="gorseller/oynanis.gif" width="330" alt="Oynanış: zincir kopuyor, KALE yazılıyor, altın kelime KÖMÜR bulunuyor"></td>
+<td>
+
+## Nasıl oynanır?
+
+🎯 **Vur.** Sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer.
+
+⛓️ **Kopar.** Tavanla bağı kesilen harfler bedavaya gelir.
+
+✍️ **Kur.** Elindeki harflerle kelime yaz. Uzun kelime çok daha fazla puan verir.
+
+🥇 **Bul.** Her bölümde gizli bir altın kelime var. Renkler sana ipucu verir.
+
+🔥 **Külden çıkar.** Tutmayan harfler küle gider. Sonda külden bir kelime daha kurarsın.
+
+</td>
+</tr>
+</table>
+
+### Renkler ne diyor?
+
+| Renk | Anlamı |
+|:---:|---|
+| 🟩 | Altın kelimede var, yeri doğru |
+| 🟨 | Altın kelimede var, yeri başka |
+| ⬜ | Altın kelimede yok, küle gider |
+
+## 30 bölüm, 30 manzara, 30 hayvan
+
+<div align="center"><img src="gorseller/manzaralar.png" width="100%" alt="Oyundan beş farklı bölüm"></div>
+
+- 📅 **Günün oyunu:** Herkese aynı toplar, tek hak. Serini bozma.
+- 🎆 **Piksel efektleri:** Kıvılcım, zincir patlaması, havai fişek ve konfeti.
+- 🎵 **Uyarlanan müzik:** Atışın azaldıkça bas, ritim ve ezgi eklenir. Hoparlör düğmesinden açılır.
+- 💾 **Kaldığın yerden devam:** İlerlemen tarayıcında durur, kodla başka cihaza taşınır.
+- ♿ **Rahat oynanış:** Klavyeyle ve sessiz oynanır. "Hareketi azalt" ayarına uyar.
+
+<details>
+<summary><b>⌨️ Klavye kısayolları</b></summary>
+<br>
+
+| Tuş | Ne yapar |
+|:---:|---|
+| <kbd>←</kbd> <kbd>→</kbd> | Nişan al |
+| <kbd>Boşluk</kbd> | Ateş et |
+| Harfler | Kelimeye harf ekle |
+| <kbd>⌫</kbd> | Son harfi sil |
+| <kbd>Enter</kbd> | Kelimeyi onayla |
+
+</details>
+
+<details>
+<summary><b>🛠️ Geliştirenler için</b></summary>
+<br>
+
+Oyunu açmak için `index.html` dosyasını tarayıcıda aç. Testler için Node.js 18 veya üstü gerekir.
+
+```bash
+node --test      # kural testleri
+node denge.js    # zorluk simülasyonu
+```
 
 | Dosya | İçinde ne var |
 |---|---|
 | `mantik.js` | Oyunun kuralları, ekrandan bağımsız |
 | `oyun.js` | Oyunun akışı, dokunma, klavye, kayıt |
 | `cizim.js` | Toplar, soba ve animasyonlar |
+| `efektler.js` | Piksel efektleri: alev, kıvılcım, havai fişek, konfeti |
+| `his.js` | Vuruşta kısa donma ve ekran sarsıntısı |
+| `ses.js` | Oyunun sesleri, müziği ve doğa sesleri |
+| `ses-kiti.js` | Ses motoru |
 | `hayvanlar.js` | 30 hayvanın çizimi |
 | `arkaplan.js` | 30 manzaranın çizimi |
 | `kayit.js` | İlerlemeyi tarayıcıda saklama |
 | `kelimeler.js` | Altın kelimeler ve günün kelimeleri (şifreli) |
 | `sozluk.js` | Kabul edilen kelimeler |
-| `test.js` | Kural testleri: `node --test` |
-| `denge.js` | Zorluk simülasyonu: `node denge.js` |
+| `test.js` | Kural testleri |
+| `denge.js` | Zorluk simülasyonu |
 
-Testler için Node.js 18 veya üstü gerekir.
+</details>
+
+## Kullanılan açık kaynak
+
+- Piksel efektleri: [pixelfx](https://github.com/patch-gg/pixelfx) (MIT)
+- Ses motoru ve vuruş hissi: [Game-Anything](https://github.com/HKUDS/Game-Anything) (MIT)
+
+Lisans metinleri ilgili dosyaların başında durur.

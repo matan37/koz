@@ -19,6 +19,9 @@ const Sahne = (() => {
   const g = tuval.getContext("2d");
   const olcu = { en: 0, boy: 0, birim: 40, sol: 0, ust: 0 };
   let sonGorunum = null;
+  // Vuruş anında kısa donma ve kamera sarsıntısı. Kararı his.js verir.
+  const his = createActionFeel();
+  const sakin = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let efekt = { kivilcim: null, dusenler: [], parcalar: [], sevinc: 0 };
 
   const X = (x) => olcu.sol + x * olcu.birim;
@@ -140,7 +143,7 @@ const Sahne = (() => {
     kutu(x - b * 1.5, Y(7.25), b * 3, b * 0.9, [b * 0.3, b * 0.3, 0, 0], RENK.demir);
     kutu(x - b * 1.3, Y(7.4), b * 2.6, b * 0.52, 6, "#5e1d10");
     const boy = Math.max(14, b * 0.36);
-    yaziYaz(`${atis} atış`, x, Y(7.67), boy, "#fff");
+    yaziYaz(`${atis} atış`, x, Y(7.67), boy, atis && atis <= 2 ? RENK.altin : "#fff"); // son atışlar sarı yanar
     // Kül kovası, harf geldikçe tepesi yükselir
     kutu(X(5.75), Y(7.3), b * 2.05, b * 0.85, [6, 6, 0, 0], RENK.demir);
     if (kulSayisi) {
@@ -177,6 +180,11 @@ const Sahne = (() => {
     sonGorunum = gorunum;
     if (!gorunum || !olcu.en) return;
     g.clearRect(0, 0, olcu.en, olcu.boy);
+    const { x: kayma, zoom } = his.camera(performance.now(), sakin);
+    g.save();
+    g.translate(olcu.en / 2 + kayma, olcu.boy / 2);
+    g.scale(zoom, zoom);
+    g.translate(-olcu.en / 2, -olcu.boy / 2);
     cerceveCiz();
     const { yol, nisanAliyor } = gorunum;
     for (const top of gorunum.toplar) {
@@ -187,12 +195,13 @@ const Sahne = (() => {
     sobaCiz(gorunum);
     hayvanCiz(gorunum);
     efektleriCiz(gorunum);
+    g.restore();
   }
 
   /** Süre boyunca her karede kare(0..1) çağırır ve sahneyi yeniler. */
   function oynat(sure, kare) {
     return new Promise((bitti) => {
-      const basla = performance.now();
+      const basla = his.actor("sahne", performance.now()).time;
       // Sekme arka plana geçerse kareler durur. Oyun takılmasın diye bir de süre sınırı var.
       const sinir = setTimeout(sonlandir, sure + 400);
       let sonlandi = false;
@@ -204,7 +213,7 @@ const Sahne = (() => {
       }
       function adim(simdi) {
         if (sonlandi) return;
-        const t = Math.min(1, Math.max(0, (simdi - basla) / sure));
+        const t = Math.min(1, Math.max(0, (his.actor("sahne", simdi).time - basla) / sure));
         kare(t);
         ciz();
         if (t < 1) requestAnimationFrame(adim);
@@ -214,7 +223,19 @@ const Sahne = (() => {
     });
   }
 
+  /** Tuvaldeki noktanın ekrandaki yeri. Piksel efektleri ayrı tuvalde oynar. */
+  function ekranda(x, y) {
+    const kutu = tuval.getBoundingClientRect();
+    return { x: kutu.left + x, y: kutu.top + y };
+  }
+
   async function kivilcimUcur(yol) {
+    const { aci } = sonGorunum;
+    const agiz = ekranda(
+      X(NAMLU.x) + Math.cos(aci) * olcu.birim * 0.8,
+      Y(NAMLU.y + 0.25) - Math.sin(aci) * olcu.birim * 0.8,
+    );
+    Pikseller.atesEdildi(agiz.x, agiz.y, aci);
     const noktalar = yol.noktalar.map(({ x, y }) => ({ x: X(x), y: Y(y) }));
     const mesafeler = [0];
     for (let i = 1; i < noktalar.length; i++) {
@@ -231,6 +252,9 @@ const Sahne = (() => {
       efekt.kivilcim = { x: a.x + (b.x - a.x) * oran, y: a.y + (b.y - a.y) * oran };
     });
     efekt.kivilcim = null;
+    const [onceki, varis] = noktalar.slice(-2);
+    const vurulan = ekranda(varis.x, varis.y);
+    Pikseller.topVuruldu(vurulan.x, vurulan.y, Math.atan2(varis.y - onceki.y, varis.x - onceki.x));
   }
 
   /** İlk top vurulan, diğerleri bağı kopanlar. Hepsi aşağı, oyuncunun eline düşer. */
@@ -241,6 +265,11 @@ const Sahne = (() => {
       return { top, x: X(x), y: Y(y), gecikme: i ? Math.random() * 0.15 : 0, savrulma: (Math.random() - 0.5) * b };
     });
     const { x: merkezX, y: merkezY } = baslangic[0];
+    if (baslangic.length > 1) Pikseller.zincirKoptu(baslangic.map(({ x, y }) => ekranda(x, y)));
+    const zincir = toplar.length - 1;
+    const simdi = performance.now();
+    his.contact({ owners: ["sahne"], hitStopMs: Math.min(110, 35 + zincir * 20) }, simdi);
+    his.focus({ pixels: Math.min(9, 2 + zincir * 1.8), zoom: 1 + Math.min(0.035, zincir * 0.008), duration: 220 + zincir * 30 }, simdi);
     const parcalar = Array.from({ length: 12 }, (_, i) => ({ aci: i * 0.52, hiz: b * (1 + Math.random()) }));
     await oynat(560, (t) => {
       efekt.dusenler = baslangic.map(({ top, x, y, gecikme, savrulma }) => {
@@ -258,10 +287,18 @@ const Sahne = (() => {
 
   /** Güzel kelimede hayvan iki kez zıplar. */
   async function hayvanSevin() {
+    const { x, y } = ekranda(X(1.2), olcu.boy - olcu.birim);
+    Pikseller.guzelKelime(x, y);
     await oynat(700, (t) => (efekt.sevinc = t));
     efekt.sevinc = 0;
     ciz();
   }
 
-  return { tuval, olc, ciz, namluyaGore, kivilcimUcur, toplariDusur, hayvanSevin };
+  /** Gri harfler küle düşünce kovadan duman çıkar. */
+  function kulTuttur() {
+    const { x, y } = ekranda(X(6.77), Y(7.3));
+    Pikseller.kuleGitti(x, y);
+  }
+
+  return { kulTuttur, tuval, olc, ciz, namluyaGore, kivilcimUcur, toplariDusur, hayvanSevin };
 })();

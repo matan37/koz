@@ -90,6 +90,16 @@ canvas:focus-visible {
   position: relative;
   z-index: 1;
 }
+/* Piksel efektleri her şeyin önünde oynar, dokunuşları engellemez */
+#duvar > #pikseller {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  border-radius: 0;
+  image-rendering: pixelated;
+}
 #ipucu,
 #skor,
 .altin,
@@ -118,6 +128,43 @@ h1 {
 header button {
   background: #ffffff2b;
   color: #fff;
+}
+#ses,
+#yardim {
+  flex: none;
+  width: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#ses svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 400px) {
+  header {
+    gap: 6px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  #bolumSec {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 370px) {
+  h1 {
+    font-size: 21px;
+  }
+  #skor,
+  #bolumSec {
+    font-size: 14px;
+  }
 }
 #skor {
   font-weight: 700;
