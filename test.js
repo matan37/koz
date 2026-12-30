@@ -20,6 +20,11 @@ test("altın kelimeler 5-8 harfli ve sözlükte var", () => {
     assert.ok(kelime.length >= 5 && kelime.length <= 8 && SOZLUK.has(kelime), kelime);
 });
 
+test("her bölümün puan hedefi var", () => {
+  ALTIN_KELIMELER.forEach((_, i) => assert.ok(M.hedefPuan(i + 1) >= 160, `bölüm ${i + 1}`));
+  assert.equal(M.hedefPuan(ALTIN_KELIMELER.length + 1), undefined);
+});
+
 test("bölüm dizilişi herkese aynı, bütün toplar tavana bağlı", () => {
   ALTIN_KELIMELER.forEach((altin, i) => {
     const toplar = M.bolumKur(i + 1, altin);

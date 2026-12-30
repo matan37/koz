@@ -273,8 +273,13 @@ function kuleAt(kul, harf) {
 // ---------- Bölüm ----------
 
 const baslangicAtisi = (altinUzunlugu) => altinUzunlugu + 7;
-const hedefPuan = (bolum) => 100 + bolum * 6;
-const GUNLUK_HEDEF = 100;
+// Her bölümün hedefi kendi toplarına göre: altını bulduktan sonra da kelime yazan oyuncunun ortalamasının biraz altı (denge.js).
+const HEDEFLER = [
+  160, 180, 250, 170, 190, 190, 370, 220, 250, 220, 320, 270, 310, 190, 460, 200, 400, 270, 290, 220, 490, 240, 660, 480,
+  410, 360, 300, 390, 510, 350,
+];
+const hedefPuan = (bolum) => HEDEFLER[bolum - 1];
+const GUNLUK_HEDEF = 170;
 /** Altın kelimeyi bulan, kalan atışlarını kullanabilir ya da bitirip her biri için puan alabilir. */
 const kalanAtisOdulu = (kalanAtis) => KALAN_ATIS_BONUSU * kalanAtis;
 

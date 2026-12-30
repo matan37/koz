@@ -95,7 +95,7 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
 }
 
 function raporla(ad, oyun, tohum) {
-  const sonuclar = Array.from({ length: TEKRAR }, (_, t) => oyna(oyun, M.rastgeleUret(tohum * 100 + t)));
+  const sonuclar = Array.from({ length: TEKRAR }, (_, t) => oyna(oyun, M.rastgeleUret(tohum * 100 + t), true));
   const yuzde = (f) => `%${Math.round((sonuclar.filter(f).length / TEKRAR) * 100)}`.padEnd(5);
   const ort = (f) => (sonuclar.reduce((t, s) => t + f(s), 0) / TEKRAR).toFixed(0);
   console.log(
