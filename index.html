@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KÖZ: Kelime oyunu</title>
+<meta name="description" content="Harfleri vur, kelime kur, gizli altın kelimeyi bul. 30 bölüm ve her gün yeni oyun.">
+<meta property="og:title" content="KÖZ: Kelime oyunu">
+<meta property="og:description" content="Harfleri vur, kelime kur, gizli altın kelimeyi bul.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://matan37.github.io/koz/">
+<meta property="og:image" content="https://matan37.github.io/koz/kapak.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="simge.png">
+<link rel="apple-touch-icon" href="simge.png">
+<link rel="manifest" href="uygulama.webmanifest">
+<meta name="apple-mobile-web-app-title" content="KÖZ">
+<meta name="theme-color" content="#2c2629">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+
+<div class="duvar" id="duvar">
+  <canvas id="arka" aria-hidden="true"></canvas>
+  <header>
+    <h1>KÖZ</h1>
+    <span id="skor"></span>
+    <button id="bolumSec"></button>
+    <button id="yardim" aria-label="Nasıl oynanır?">?</button>
+  </header>
+  <div class="altin"><span>Altın kelime</span><div id="yuvalar"></div></div>
+  <p id="ipucu" role="status" aria-live="polite"></p>
+  <div id="sahne">
+    <canvas id="tuval" tabindex="0" aria-label="Harf topları. Sol ve sağ okla nişan al, boşlukla ateş et."></canvas>
+  </div>
+</div>
+
+<div class="alt">
+  <div id="oyna">
+    <div id="kelime"></div>
+    <p id="deger"></p>
+    <div id="el" aria-label="Elindeki harfler"></div>
+    <div class="dugmeler">
+      <button id="sil">Sil</button>
+      <button id="karistir">Karıştır</button>
+      <button id="onayla" class="ana">Onayla</button>
+      <button id="bitir">Bitir</button>
+    </div>
+  </div>
+
+  <div id="son" hidden>
+    <div id="puan"></div>
+    <ul id="yildiz"></ul>
+    <p id="ozet"></p>
+    <div class="dugmeler">
+      <button id="tekrar">Tekrar dene</button>
+      <button id="paylas">Sonucu kopyala</button>
+      <button id="sonraki" class="ana">Sonraki bölüm</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="kural" aria-labelledby="kuralBaslik">
+  <h2 id="kuralBaslik" tabindex="-1" autofocus style="outline:0">Vur, topla, kelime kur</h2>
+  <h3>Harf vur</h3>
+  <p>Parmağını sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer. Duvardan sektirebilirsin. Tavana bağı kopan harfler de bedavaya eline gelir.</p>
+  <h3>Kelime kur</h3>
+  <p>Harflere dokunup kelime yap, Onayla'ya bas. Puan, harf puanlarının toplamı × (uzunluk − 2). Yani uzun kelime çok kazandırır. 5 yeni harfli kelime +1 atış, 6 yeni harfli +2 atış verir, böyle artar.</p>
+  <h3>Altın kelimeyi bul</h3>
+  <p>Her bölümde gizli bir kelime var. Halkalı toplar o kelimenin harfleri. Onayladığın her kelime ipucu verir. Diyelim altın kelime LİMAN, sen KALIN yazdın:</p>
+  <div class="mini" data-kelime="KALIN" data-renk="gri sari sari gri yesil"></div>
+  <p>Yeşil: altın kelimede ve yeri doğru. Sarı: var, yeri başka. Bunlar eline geri döner ama puanı 0 olur, çünkü bir kez kazandırdı. Gri: yok, küle gider. Altın kelime tam puan ve +50 verir.</p>
+  <p>Bulduktan sonra oyun bitmez. Kalan atışlarla devam edip kelime kurabilirsin ya da Bitir'e basıp kalan her atış için +5 alırsın.</p>
+  <p>Bölümü geçmek için altın kelimeyi bulman gerekir. Bulamazsan aynı bölümü tekrar oynarsın. 3. denemede ilk harfi, 5. denemede ilk iki harfi hediye ederiz.</p>
+  <h3>Külden kelime çıkar</h3>
+  <p>Oyun bitince küldeki harflerden tek bir kelime daha kurarsın. En yüksek puanlısı sayılır.</p>
+  <h3>Günün oyunu</h3>
+  <p>Her gün herkese aynı toplar ve aynı altın kelime gelir, tek hakkın var. En az 1 yıldız alırsan serin sürer. Bölüm düğmesinden açılır.</p>
+  <button class="kapat">Tamam, oynayalım</button>
+</dialog>
+
+<dialog id="bolumListesi" aria-labelledby="bolumBaslik">
+  <h2 id="bolumBaslik" tabindex="-1" autofocus style="outline:0">Oyun seç</h2>
+  <button id="gunluk"><b>Günün oyunu</b><span id="gunlukDurum"></span></button>
+  <h3>Bölümler</h3>
+  <div id="bolumler"></div>
+  <h3>İlerlemen</h3>
+  <p id="kodDurum" role="status"></p>
+  <div class="kodSatiri">
+    <button id="kodAl">Kodumu kopyala</button>
+    <input id="kod" type="text" placeholder="Kodu yapıştır" aria-label="İlerleme kodu" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button id="kodYukle">Yükle</button>
+  </div>
+  <button class="kapat">Kapat</button>
+</dialog>
+
+<script src="mantik.js"></script>
+<script src="kelimeler.js"></script>
+<script src="sozluk.js"></script>
+<script src="hayvanlar.js"></script>
+<script src="arkaplan.js"></script>
+<script src="cizim.js"></script>
+<script src="kayit.js"></script>
+<script src="oyun.js"></script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+/* KÖZ: üstte tuğla duvar ve oyun sahnesi, altta el ve düğmeler. */
+
+:root {
+  color-scheme: light dark;
+  --wall: light-dark(#d64a2f, #74241a);
+  --wall2: light-dark(#c8432a, #69201680);
+  --floor: light-dark(#f3d9bf, #3a211a);
+  --ink: light-dark(#2b1a16, #fbe9dc);
+  --key: light-dark(#fffaf5, #5a382d);
+  --iron: #2c2629;
+  --ash: #c9c1bb;
+  --ok: #2f9e63;
+  --near: #f2b233;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  background: var(--floor);
+  color: var(--ink);
+  font:
+    16px/1.4 Rubik,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+button {
+  font:
+    500 16px Rubik,
+    system-ui,
+    sans-serif;
+  color: inherit;
+  border: 0;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--near);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.duvar {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  padding: 0 16px;
+  background: #3a2a3f;
+}
+/* Manzara her şeyin arkasında durur */
+#arka {
+  z-index: 0;
+  touch-action: auto;
+  cursor: default;
+  border-radius: 0;
+}
+.duvar > :not(#arka) {
+  position: relative;
+  z-index: 1;
+}
+#ipucu,
+#skor,
+.altin,
+h1 {
+  text-shadow: 0 1px 3px #000a;
+}
+header,
+.altin,
+#ipucu {
+  width: 100%;
+  max-width: 440px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+}
+h1 {
+  font:
+    400 32px/1 "Alfa Slab One",
+    Rockwell,
+    serif;
+  margin: 0 auto 0 0;
+}
+header button {
+  background: #ffffff2b;
+  color: #fff;
+}
+#skor {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.altin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#yuvalar {
+  display: flex;
+  gap: 3px;
+}
+#yuvalar b {
+  width: clamp(24px, 7.4vw, 32px);
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #2c262999;
+  box-shadow: inset 0 0 0 2px #f2b233;
+  font-size: 19px;
+}
+#yuvalar b.yesil {
+  background: var(--ok);
+  box-shadow: none;
+}
+#ipucu {
+  margin: 7px 0 2px;
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: 500;
+  line-height: 1.3;
+}
+#sahne {
+  flex: 1;
+  min-height: 240px;
+  width: 100%;
+  max-width: 560px;
+  position: relative;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 8px;
+}
+
+.alt {
+  width: 100%;
+  max-width: 472px;
+  margin: 0 auto;
+  padding: 6px 16px 14px;
+}
+#kelime {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  align-items: center;
+  height: 46px;
+}
+#kelime button {
+  flex: 0 1 40px;
+  min-height: 44px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 21px;
+  background: var(--iron);
+  color: #fff;
+  border-radius: 7px;
+  transition:
+    transform 0.35s,
+    opacity 0.35s;
+}
+#kelime .yesil {
+  background: var(--ok);
+}
+#kelime .sari {
+  background: var(--near);
+  color: #2b1a16;
+}
+#kelime .gri {
+  background: var(--ash);
+  color: #2b2427;
+  transform: translateY(16px);
+  opacity: 0.5;
+}
+#deger {
+  text-align: center;
+  font-weight: 500;
+  font-size: 15px;
+  min-height: 22px;
+  margin: 2px 0 5px;
+}
+#el {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 92px;
+  align-content: start;
+}
+#el button {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 20px;
+  background: #fff3e4;
+  color: #2b1a16;
+  box-shadow: 0 2px 0 #0004;
+  border-radius: 7px;
+}
+#el button.unlu {
+  background: #c5e5ea;
+}
+#el button.bilinen {
+  background: var(--near);
+}
+#el button.kul-harfi {
+  background: var(--ash);
+}
+#el button.secili {
+  opacity: 0.2;
+  box-shadow: none;
+}
+#el small {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.dugmeler {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.dugmeler button {
+  flex: 1 1 auto;
+  padding: 0 8px;
+  background: var(--key);
+  box-shadow: 0 2px 0 #0003;
+}
+.dugmeler .ana {
+  flex-grow: 2;
+  background: var(--near);
+  color: #2b1a16;
+}
+#son {
+  text-align: center;
+}
+#puan {
+  font:
+    400 46px/1 "Alfa Slab One",
+    Rockwell,
+    serif;
+  margin: 6px 0 4px;
+}
+#yildiz {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+  display: grid;
+  gap: 2px;
+}
+#yildiz li {
+  opacity: 0.55;
+}
+#yildiz li.var {
+  opacity: 1;
+  font-weight: 700;
+}
+#yildiz svg,
+#bolumler svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#yildiz .var svg,
+#bolumler .var {
+  fill: var(--near) !important;
+  stroke: #b57a10 !important;
+}
+#ozet {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+dialog {
+  border: 0;
+  border-radius: 18px;
+  max-width: 440px;
+  width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  padding: 22px;
+  background: light-dark(#fffaf5, #33201a);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #1a0d0acc;
+}
+dialog h2 {
+  font:
+    400 26px/1.1 "Alfa Slab One",
+    Rockwell,
+    serif;
+  margin: 0 0 12px;
+}
+dialog h3 {
+  font-size: 17px;
+  margin: 14px 0 4px;
+}
+dialog p {
+  margin: 0 0 6px;
+}
+dialog .kapat {
+  width: 100%;
+  background: var(--near);
+  color: #2b1a16;
+  margin-top: 12px;
+}
+.mini {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.mini b {
+  width: 32px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--ash);
+  color: #2b2427;
+  font-size: 18px;
+}
+.mini .yesil {
+  background: var(--ok);
+  color: #fff;
+}
+.mini .sari {
+  background: var(--near);
+}
+#bolumler {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+#bolumler button {
+  padding: 5px 0;
+  background: light-dark(#f3d9bf, #5a382d);
+  line-height: 1.2;
+}
+#bolumler button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#bolumler .bu {
+  box-shadow: inset 0 0 0 3px var(--near);
+}
+#bolumler svg {
+  width: 13px;
+  height: 13px;
+}
+#bolumler span {
+  display: block;
+}
+
+/* Günün oyunu */
+#gunluk {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--near);
+  color: #2b1a16;
+}
+#gunlukDurum {
+  text-align: right;
+  font-size: 15px;
+}
+#bolumSec.bekliyor {
+  box-shadow: inset 0 0 0 2px var(--near);
+}
+
+/* İlerleme kodu */
+.kodSatiri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kodSatiri button {
+  background: light-dark(#f3d9bf, #5a382d);
+}
+.kodSatiri input {
+  flex: 1 1 150px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 16px Rubik, system-ui, sans-serif;
+  color: inherit;
+  background: light-dark(#fff, #24150f);
+  border: 1px solid light-dark(#c9a98c, #7a5444);
+  border-radius: 10px;
+}
+.kodSatiri input:focus-visible {
+  outline: 3px solid var(--near);
+}
+
+/* light-dark() bilmeyen eski telefonlar (iOS 17.4 ve öncesi): açık tema renkleri */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --wall: #d64a2f;
+    --wall2: #c8432a;
+    --floor: #f3d9bf;
+    --ink: #2b1a16;
+    --key: #fffaf5;
+  }
+  dialog {
+    background: #fffaf5;
+  }
+  #bolumler button,
+  .kodSatiri button {
+    background: #f3d9bf;
+  }
+  .kodSatiri input {
+    background: #fff;
+    border-color: #c9a98c;
+  }
+}
