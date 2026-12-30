@@ -39,7 +39,7 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
     const secilen = harfleriSec(kelime);
     const renkler = M.renklendir(kelime, altin);
     atis += M.ekAtis(secilen);
-    puan += kelime === altin ? M.tamPuan(altin) + M.ALTIN_BONUSU : M.elPuani(secilen);
+    puan += M.tamPuan(kelime) + (kelime === altin ? M.ALTIN_BONUSU : 0);
     el = el.filter((h) => !secilen.includes(h));
     secilen.forEach(({ harf }, i) => (renkler[i] === "gri" ? M.kuleAt(kul, harf) : el.push({ harf, taze: false })));
     kelimeler.push(kelime);
@@ -57,9 +57,9 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
       kelimeYaz(aday[Math.floor(rastgele() * aday.length)]);
       continue;
     }
-    const deger = (k) => M.elPuani(harfleriSec(k));
+    const deger = M.tamPuan;
     const enIyi = bildigi
-      .filter((k) => k.length >= (atis ? 4 : 3) && !kelimeler.includes(k) && M.kurulabilir(k, harfler) && deger(k) > 0)
+      .filter((k) => k.length >= (atis ? 4 : 3) && !kelimeler.includes(k) && M.kurulabilir(k, harfler))
       .sort((a, b) => deger(b) - deger(a))[0];
     if (enIyi && (el.length >= 7 || !atis)) {
       kelimeYaz(enIyi);
@@ -79,6 +79,7 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
     const kopan = M.kopanToplar(toplar);
     toplar = toplar.filter((t) => !kopan.includes(t));
     el.push(...[hedef, ...kopan].map(({ harf }) => ({ harf, taze: true })));
+    puan += M.harfPuanlari([hedef, ...kopan].map(({ harf }) => harf));
     atis--;
     M.fazlayiYak(el, kul, buldu ? "" : altin);
   }

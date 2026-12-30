@@ -24,11 +24,11 @@
 
 ## Nasıl oynanır?
 
-🎯 **Vur.** Sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer.
+🎯 **Vur.** Sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer ve hemen puan verir.
 
 ⛓️ **Kopar.** Tavanla bağı kesilen harfler bedavaya gelir.
 
-✍️ **Kur.** Elindeki harflerle kelime yaz. Uzun kelime çok daha fazla puan verir.
+✍️ **Kur.** Elinde kalan harflerle yazabildiğin kadar kelime yaz. Uzun kelime çok daha fazla puan verir.
 
 🥇 **Bul.** Her bölümde gizli bir altın kelime var. Renkler sana ipucu verir.
 
@@ -50,6 +50,7 @@
 
 <div align="center"><img src="gorseller/manzaralar.png" width="100%" alt="Oyundan beş farklı bölüm"></div>
 
+- 📒 **Kelime defteri:** Yazdığın her kelime, puanıyla birlikte listede durur.
 - 📅 **Günün oyunu:** Herkese aynı toplar, tek hak. Serini bozma.
 - 🎆 **Piksel efektleri:** Kıvılcım, zincir patlaması, havai fişek ve konfeti.
 - 🎵 **Uyarlanan müzik:** Atışın azaldıkça bas, ritim ve ezgi eklenir. Hoparlör düğmesinden açılır.

@@ -98,9 +98,16 @@ test("tavana bağı kopan toplar düşer", () => {
   assert.deepEqual(M.kopanToplar(toplar.filter((_, i) => i !== 1)), [toplar[2]]);
 });
 
-test("geri dönen harfle bedava puan ve atış kazanılmaz", () => {
-  assert.equal(M.elPuani(taze("kalem")), 18);
-  assert.equal(M.elPuani(bayat("kalem")), 0);
+test("puan dökümü: harf, kelime, altın, kalan atış ve kül ayrı ayrı toplanır", () => {
+  const oyun = { toplanan: [..."kalemğ"], kelimeler: ["kale", "kalem"], altin: "kalem", atis: 3, avBitti: false, kulKelimesi: "" };
+  const { toplam, ...parcalar } = M.puanDokumu(oyun);
+  assert.deepEqual(parcalar, { harf: 14, kelime: 8 + 18, altin: 50, kalanAtis: 0, kul: 0 });
+  assert.equal(toplam, 90);
+  assert.equal(M.puanDokumu({ ...oyun, avBitti: true, kulKelimesi: "kül" }).toplam, 90 + 15 + 5);
+  assert.equal(M.puanDokumu({ ...oyun, kelimeler: ["kale"], avBitti: true }).toplam, 14 + 8);
+});
+
+test("geri dönen harfle bedava atış kazanılmaz", () => {
   assert.equal(M.ekAtis(taze("kalem")), 1);
   assert.equal(M.ekAtis(taze("kaplan")), 2);
   assert.equal(M.ekAtis(bayat("kaplan")), 0);
@@ -127,7 +134,7 @@ test("el dolunca altın kelimenin harfleri yanmaz", () => {
     ),
   );
   assert.ok(kul.length <= M.KUL_SINIRI);
-  // Altın kelime bulunduktan sonra önce puanı bitmiş harfler yanar.
+  // Altın kelime bulunduktan sonra önce kullanılmış harfler yanar.
   const sonra = [...bayat("çilek"), ...taze("abcdefgğhıjkl")];
   M.fazlayiYak(sonra, [], "");
   assert.equal(sonra.length, M.EL_SINIRI);

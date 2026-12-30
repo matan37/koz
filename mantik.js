@@ -211,22 +211,32 @@ function renklendir(kelime, altin) {
 
 const uzunlukCarpani = (uzunluk) => Math.max(1, uzunluk - 2);
 
-/** Bütün harfleri taze sayarak kelimenin puanı. Altın kelime ve kül kelimesi için. */
+/** Kelimenin puanı. Elde kalan harf de her yeni kelimede tam sayılır, ama aynı kelime iki kez yazılamaz. */
 function tamPuan(kelime) {
   const toplam = [...kelime].reduce((t, harf) => t + HARF_PUANI[harf], 0);
   return toplam * uzunlukCarpani(kelime.length);
 }
 
+/** Toplanan harfler eline düştüğü anda kendi puanını verir. */
+const harfPuanlari = (harfler) => harfler.reduce((t, harf) => t + HARF_PUANI[harf], 0);
+
 /**
- * Eldeki harflerle kurulan kelimenin puanı. Eline geri dönen harf artık taze değildir ve 0 puandır.
- * Yoksa oyuncu aynı harflerle ÇELİK, KİLE, ÇİLE... yazıp bedavaya puan toplardı.
+ * Oyunun puanı nereden geldi? Hepsi oyunun durumundan hesaplanır, ayrıca saklanmaz.
+ * Böylece eski kayıtlar da yeni kurala göre puanlanır.
  */
-function elPuani(harfler) {
-  const toplam = harfler.reduce((t, { harf, taze }) => t + (taze ? HARF_PUANI[harf] : 0), 0);
-  return toplam * uzunlukCarpani(harfler.length);
+function puanDokumu({ toplanan, kelimeler, altin, atis, avBitti, kulKelimesi }) {
+  const buldu = kelimeler.includes(altin);
+  const dokum = {
+    harf: harfPuanlari(toplanan),
+    kelime: kelimeler.reduce((t, kelime) => t + tamPuan(kelime), 0),
+    altin: buldu ? ALTIN_BONUSU : 0,
+    kalanAtis: buldu && avBitti ? kalanAtisOdulu(atis) : 0,
+    kul: kulKelimesi ? tamPuan(kulKelimesi) : 0,
+  };
+  return { ...dokum, toplam: Object.values(dokum).reduce((a, b) => a + b, 0) };
 }
 
-/** 5 taze harf +1 atış, 6 taze harf +2 atış... Geri dönen harf burada da sayılmaz. */
+/** 5 yeni harf +1 atış, 6 yeni harf +2 atış... Geri dönen harf burada sayılmaz, yoksa atış hiç bitmezdi. */
 const ekAtis = (harfler) => Math.max(0, harfler.filter(({ taze }) => taze).length - 4);
 
 /** Kelime girilebilir mi? Sorun yoksa null, varsa nedenini döndürür. */
@@ -239,7 +249,7 @@ function kelimeHatasi(kelime, kullanilanlar, sozluk) {
 
 /**
  * El dolunca fazla harfler küle gider. Altın kelimeye gereken harf asla yanmaz.
- * Altın kelime bulunduysa (altin boş verilir) önce puanı kalmamış harfler yanar.
+ * Altın kelime bulunduysa (altin boş verilir) önce daha önce kullanılmış harfler yanar.
  */
 function fazlayiYak(el, kul, altin) {
   while (!altin && el.length > EL_SINIRI && el.some(({ taze }) => !taze)) {
@@ -263,8 +273,8 @@ function kuleAt(kul, harf) {
 // ---------- Bölüm ----------
 
 const baslangicAtisi = (altinUzunlugu) => altinUzunlugu + 7;
-const hedefPuan = (bolum) => 64 + bolum * 4;
-const GUNLUK_HEDEF = 70;
+const hedefPuan = (bolum) => 100 + bolum * 6;
+const GUNLUK_HEDEF = 100;
 /** Altın kelimeyi bulan, kalan atışlarını kullanabilir ya da bitirip her biri için puan alabilir. */
 const kalanAtisOdulu = (kalanAtis) => KALAN_ATIS_BONUSU * kalanAtis;
 
@@ -405,7 +415,8 @@ if (typeof module !== "undefined") {
     kurulabilir,
     renklendir,
     tamPuan,
-    elPuani,
+    harfPuanlari,
+    puanDokumu,
     ekAtis,
     kelimeHatasi,
     fazlayiYak,

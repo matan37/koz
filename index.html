@@ -26,7 +26,7 @@
   <canvas id="pikseller" aria-hidden="true"></canvas>
   <header>
     <h1>KÖZ</h1>
-    <span id="skor"></span>
+    <button id="skor"></button>
     <button id="bolumSec"></button>
     <button id="ses"></button>
     <button id="yardim" aria-label="Nasıl oynanır?">?</button>
@@ -40,6 +40,7 @@
 
 <div class="alt">
   <div id="oyna">
+    <div id="kelimelerim"></div>
     <div id="kelime"></div>
     <p id="deger"></p>
     <div id="el" aria-label="Elindeki harfler"></div>
@@ -53,6 +54,7 @@
 
   <div id="son" hidden>
     <div id="puan"></div>
+    <button id="dokumAc">Kelimelerim ve puanlarım</button>
     <ul id="yildiz"></ul>
     <p id="ozet"></p>
     <div class="dugmeler">
@@ -66,13 +68,14 @@
 <dialog id="kural" aria-labelledby="kuralBaslik">
   <h2 id="kuralBaslik" tabindex="-1" autofocus style="outline:0">Vur, topla, kelime kur</h2>
   <h3>Harf vur</h3>
-  <p>Parmağını sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer. Duvardan sektirebilirsin. Tavana bağı kopan harfler de bedavaya eline gelir.</p>
+  <p>Parmağını sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer ve üstündeki puanı hemen kazandırır. Duvardan sektirebilirsin. Tavana bağı kopan harfler de bedavaya eline gelir.</p>
   <h3>Kelime kur</h3>
-  <p>Harflere dokunup kelime yap, Onayla'ya bas. Puan, harf puanlarının toplamı × (uzunluk − 2). Yani uzun kelime çok kazandırır. 5 yeni harfli kelime +1 atış, 6 yeni harfli +2 atış verir, böyle artar.</p>
+  <p>Harflere dokunup kelime yap, Onayla'ya bas. Puan, harf puanlarının toplamı × (uzunluk − 2). Yani uzun kelime çok kazandırır. Elinde kalan harflerle yazabildiğin kadar yeni kelime yaz, hepsi tam puan verir. Aynı kelime iki kez olmaz.</p>
+  <p>İlk kez kullandığın 5 harfle kurulan kelime +1 atış, 6 harfle +2 atış verir, böyle artar. Yazdığın kelimeleri ve puanlarını görmek için üstteki puana dokun.</p>
   <h3>Altın kelimeyi bul</h3>
   <p>Her bölümde gizli bir kelime var. Halkalı toplar o kelimenin harfleri. Onayladığın her kelime ipucu verir. Diyelim altın kelime LİMAN, sen KALIN yazdın:</p>
   <div class="mini" data-kelime="KALIN" data-renk="gri sari sari gri yesil"></div>
-  <p>Yeşil: altın kelimede ve yeri doğru. Sarı: var, yeri başka. Bunlar eline geri döner ama puanı 0 olur, çünkü bir kez kazandırdı. Gri: yok, küle gider. Altın kelime tam puan ve +50 verir.</p>
+  <p>Yeşil: altın kelimede ve yeri doğru. Sarı: var, yeri başka. Bunlar eline geri döner, onlarla yeni kelimeler yazabilirsin. Gri: yok, küle gider. Altın kelime puanının üstüne +50 verir.</p>
   <p>Bulduktan sonra oyun bitmez. Kalan atışlarla devam edip kelime kurabilirsin ya da Bitir'e basıp kalan her atış için +5 alırsın.</p>
   <p>Bölümü geçmek için altın kelimeyi bulman gerekir. Bulamazsan aynı bölümü tekrar oynarsın. 3. denemede ilk harfi, 5. denemede ilk iki harfi hediye ederiz.</p>
   <h3>Külden kelime çıkar</h3>
@@ -80,6 +83,16 @@
   <h3>Günün oyunu</h3>
   <p>Her gün herkese aynı toplar ve aynı altın kelime gelir, tek hakkın var. En az 1 yıldız alırsan serin sürer. Bölüm düğmesinden açılır.</p>
   <button class="kapat">Tamam, oynayalım</button>
+</dialog>
+
+<dialog id="puanlar" aria-labelledby="puanlarBaslik">
+  <h2 id="puanlarBaslik" tabindex="-1" autofocus style="outline:0"></h2>
+  <p id="puanlarHedef"></p>
+  <dl id="dokum"></dl>
+  <h3>Yazdığım kelimeler</h3>
+  <ul id="kelimeListesi"></ul>
+  <p id="genelToplam"></p>
+  <button class="kapat">Kapat</button>
 </dialog>
 
 <dialog id="bolumListesi" aria-labelledby="bolumBaslik">

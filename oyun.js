@@ -75,7 +75,21 @@
     const harfler = eldekiHarfler();
     return secili.map((i) => harfler[i]);
   };
-  const toplamPuan = () => oyun.puan + (oyun.kulKelimesi ? tamPuan(oyun.kulKelimesi) : 0);
+  /** Puan her zaman oyunun durumundan hesaplanır: toplanan harfler, kelimeler ve ödüller. */
+  function dokum() {
+    const kalan = new Set(oyun.kalanToplar);
+    return puanDokumu({
+      toplanan: toplariKur(oyun)
+        .filter((top) => !kalan.has(top.id))
+        .map((top) => top.harf),
+      kelimeler: oyun.kelimeler,
+      altin: altin(),
+      atis: oyun.atis,
+      avBitti: oyun.asama !== "av",
+      kulKelimesi: oyun.kulKelimesi,
+    });
+  }
+  const toplamPuan = () => dokum().toplam;
   const yildizDurumu = () =>
     yildizlar({
       puan: toplamPuan(),
@@ -165,6 +179,7 @@
     yaz("koz:zaman", Date.now());
   }
   function oyunuYaz() {
+    oyun.puan = toplamPuan();
     yaz(oyun.gun ? "koz:gun" : "koz:oyun", oyun);
     yaz("koz:son", oyun.gun ? "gun" : "bolum");
   }
@@ -265,7 +280,7 @@
       return `Altın kelime tamam! Atmaya devam et ya da Bitir: kalan ${oyun.atis} atış +${kalanAtisOdulu(oyun.atis)} puan.`;
     }
     if (!oyun.atis) return "Atışın bitti. Elindekilerle kelime kur ya da Bitir.";
-    if (oyun.kelimeler.length) return "Sarı ve yeşiller altın kelimede var, elinde kaldı. Griler küle gitti.";
+    if (oyun.kelimeler.length) return "Sarı ve yeşiller altın kelimede var, elinde kaldı. Onlarla yeni kelimeler yaz!";
     if (!oyun.el.length && oyun.gun) return "Günün oyunu: herkese aynı toplar, tek hak. Nişan al, bırak!";
     if (!oyun.el.length && hediyeHarfSayisi()) return "Hediye: altın kelimenin başı yukarıda açıldı. Bu sefer olacak!";
     if (!oyun.el.length) return "Sürükleyip nişan al, bırakınca ateş eder. Halkalı toplar altın kelimeden.";
@@ -277,8 +292,7 @@
     const harfler = seciliHarfler();
     const kulde = oyun.asama === "kul";
     if (harfler.length >= EN_KISA_KELIME) {
-      const puan = elPuani(harfler);
-      if (!puan) return buldu() ? "Bu harfler puanını verdi: 0 puan" : "0 puan, ipucu verir. Altın kelimeyse tam puan!";
+      const puan = tamPuan(harfler.map(({ harf }) => harf).join(""));
       const ek = kulde ? 0 : ekAtis(harfler);
       const carpan = uzunlukCarpani(harfler.length);
       return `${puan / carpan} × ${carpan} = ${puan} puan${ek ? `, +${ek} atış` : ""}`;
@@ -306,15 +320,19 @@
 
   // Puan hedefine sayarak çıkar. Yeni oyunda ya da hareket azaltılmışsa hemen yazılır.
   let gorunenPuan = 0;
+  let gorunenOyun = null;
   let skorIstegi = 0;
   function skoruYaz(yeni) {
     cancelAnimationFrame(skorIstegi);
     const eski = gorunenPuan;
     const yazdir = (puan) => {
       gorunenPuan = puan;
-      $("skor").textContent = `${puan} / ${hedef()}`;
+      $("skor").innerHTML = `<b>${puan} puan</b><small>hedef ${hedef()}</small>`;
     };
-    if (sakin || document.hidden || yeni <= eski || !oyun.kelimeler.length) return yazdir(yeni);
+    const ayniOyun = gorunenOyun === oyun;
+    gorunenOyun = oyun;
+    $("skor").setAttribute("aria-label", `${yeni} puan, hedef ${hedef()}. Kelimelerini görmek için dokun.`);
+    if (sakin || document.hidden || yeni <= eski || !ayniOyun) return yazdir(yeni);
     const basla = performance.now();
     const adim = (simdi) => {
       const t = Math.min(1, Math.max(0, (simdi - basla) / 500));
@@ -382,19 +400,61 @@
 
   function eliCiz({ bilinenler }) {
     const harfler = eldekiHarfler();
+    // Harf seçilmemişken kelimenin yerinde yazılmış kelimeler durur.
+    $("kelime").hidden = !secili.length;
+    $("kelimelerim").hidden = secili.length > 0;
+    $("kelimelerim").innerHTML = oyun.kelimeler.length
+      ? [...oyun.kelimeler]
+          .reverse()
+          .map((k) => `<span class="${k === altin() ? "altinKelime" : ""}">${buyuk(k)} <b>${kelimeKazanci(k)}</b></span>`)
+          .join("")
+      : "<i>Yazdığın kelimeler burada birikir.</i>";
     $("kelime").innerHTML = secili
       .map((i, sira) => `<button data-sira="${sira}">${buyuk(harfler[i].harf)}</button>`)
       .join("");
     $("el").innerHTML = harfler
-      .map(({ harf, taze }, i) => {
+      .map(({ harf }, i) => {
         let renk = UNLULER.includes(harf) ? "unlu" : "";
         if (oyun.asama === "kul") renk = "kul-harfi";
         else if (bilinenler.has(harf)) renk = "bilinen";
         const alindi = secili.includes(i);
-        return `<button data-sira="${i}" class="${renk} ${alindi ? "secili" : ""}" ${alindi ? 'disabled="disabled"' : ""}>${buyuk(harf)}<small>${taze ? HARF_PUANI[harf] : 0}</small></button>`;
+        return `<button data-sira="${i}" class="${renk} ${alindi ? "secili" : ""}" ${alindi ? 'disabled="disabled"' : ""}>${buyuk(harf)}<small>${HARF_PUANI[harf]}</small></button>`;
       })
       .join("");
     $("deger").textContent = degerMetni();
+  }
+
+  const kelimeKazanci = (kelime) => tamPuan(kelime) + (kelime === altin() ? ALTIN_BONUSU : 0);
+
+  /** Yazılan kelimeler, renkleri ve puanın nereden geldiği. */
+  function puanlariGoster() {
+    const d = dokum();
+    $("puanlarBaslik").textContent = `${d.toplam} puan`;
+    const eksik = hedef() - d.toplam;
+    $("puanlarHedef").textContent = eksik > 0 ? `Hedef ${hedef()}, ${eksik} puan kaldı.` : `Hedef ${hedef()}, geçtin!`;
+    const satirlar = [
+      ["Topladığın harfler", d.harf],
+      [`Kelimeler (${oyun.kelimeler.length})`, d.kelime],
+      ["Altın kelime ödülü", d.altin],
+      ["Kalan atış ödülü", d.kalanAtis],
+      [`Kül kelimesi${oyun.kulKelimesi ? ` (${buyuk(oyun.kulKelimesi)})` : ""}`, d.kul],
+    ].filter(([, puan], i) => puan || i < 2);
+    $("dokum").innerHTML = satirlar.map(([ad, puan]) => `<div><dt>${ad}</dt><dd>${puan}</dd></div>`).join("");
+    $("kelimeListesi").innerHTML = oyun.kelimeler.length
+      ? oyun.kelimeler
+          .map((kelime) => {
+            const renkler = renklendir(kelime, altin());
+            const harfler = [...kelime].map((harf, i) => `<b class="${renkler[i]}">${buyuk(harf)}</b>`).join("");
+            return `<li><span class="mini" role="img" aria-label="${buyuk(kelime)}">${harfler}</span><strong>${tamPuan(kelime)}</strong></li>`;
+          })
+          .join("")
+      : "<li>Henüz kelime yazmadın.</li>";
+    let genel = 0;
+    for (let bolum = 1; bolum <= BOLUM_SAYISI; bolum++) {
+      genel += Math.max(ilerlemeOku(bolum).p, bolum === oyun.bolum ? d.toplam : 0);
+    }
+    $("genelToplam").innerHTML = `Bütün bölümlerdeki en iyi puanlarının toplamı: <strong>${genel}</strong>`;
+    $("puanlar").showModal();
   }
 
   function sonucuCiz() {
@@ -528,8 +588,11 @@
           : "Elin de kül de dolu. Kelime kur!",
         true,
       );
-    else if (kopan.length) ipucuGoster(`Zinciri kopardın: ${kopan.length} harf bedava!`, true);
-    else ipucuGoster();
+    else {
+      const kazanc = harfPuanlari(gelen.map(({ harf }) => harf));
+      if (kopan.length) ipucuGoster(`Zinciri kopardın: ${gelen.length} harf, +${kazanc} puan!`, true);
+      else ipucuGoster(`${buyuk(yol.hedef.harf)} aldın: +${kazanc} puan`, true);
+    }
   }
 
   function nisanAl(olay) {
@@ -568,12 +631,11 @@
     const renkler = renklendir(kelime, altin());
     const altinMi = kelime === altin();
     const ek = ekAtis(harfler);
-    const puan = altinMi ? tamPuan(kelime) : elPuani(harfler);
+    const puan = tamPuan(kelime);
     oyun.atis += ek;
-    oyun.puan += puan + (altinMi ? ALTIN_BONUSU : 0);
     if (altinMi) oyun.altinAtisi = oyun.atis;
     oyun.kelimeler.push(kelime);
-    // Griler küle gider. Sarı ve yeşiller ele döner ama artık taze değildir.
+    // Griler küle gider. Sarı ve yeşiller ele döner ama ek atış için artık yeni sayılmaz.
     oyun.el = oyun.el.filter((harf) => !harfler.includes(harf));
     harfler.forEach(({ harf }, i) => {
       if (renkler[i] === "gri") kuleAt(oyun.kul, harf);
@@ -611,7 +673,6 @@
   // ---------- Bölüm sonu ----------
 
   function kulAsamasinaHazirla() {
-    if (buldu()) oyun.puan += kalanAtisOdulu(oyun.atis);
     oyun.asama = "kul";
     const kelimeVar = YAYGIN.some(
       (kelime) => kurulabilir(kelime, oyun.kul) && !kelimeHatasi(kelime, oyun.kelimeler, SOZLUK),
@@ -772,6 +833,7 @@
       sesDugmesiniCiz();
       ipucuGoster(SES_YAZISI[Ses.mod()], true);
     };
+    $("skor").onclick = $("dokumAc").onclick = $("kelimelerim").onclick = () => !mesgul && puanlariGoster();
     $("yardim").onclick = () => $("kural").showModal();
     $("bolumSec").onclick = () => {
       if (mesgul) return;
@@ -831,7 +893,7 @@
         const uygun = eldekiHarfler()
           .map((h, i) => ({ ...h, i }))
           .filter((h) => h.harf === harf && !secili.includes(h.i));
-        // Önce puanı olan harfi seç
+        // Önce ek atış kazandıran yeni harfi seç
         const secim = uygun.find((h) => h.taze) || uygun[0];
         if (secim) harfSec(secim.i);
       }

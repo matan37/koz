@@ -71,6 +71,7 @@ canvas:focus-visible {
 
 .duvar {
   position: relative;
+  overflow: clip; /* efekt tuvali ekran dönünce sayfayı genişletmesin */
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -158,6 +159,12 @@ header button {
   }
 }
 @media (max-width: 370px) {
+  #skor {
+    padding: 0 5px;
+  }
+  #bolumSec {
+    padding: 0 7px;
+  }
   h1 {
     font-size: 21px;
   }
@@ -167,8 +174,16 @@ header button {
   }
 }
 #skor {
-  font-weight: 700;
+  padding: 0 9px;
   white-space: nowrap;
+  line-height: 1.15;
+}
+#skor b,
+#skor small {
+  display: block;
+}
+#skor small {
+  font-size: 12px;
 }
 .altin {
   display: flex;
@@ -258,6 +273,71 @@ canvas {
   color: #2b2427;
   transform: translateY(16px);
   opacity: 0.5;
+}
+/* Yazılan kelimeler: yana kayar, dokununca listeyi açar */
+#kelimelerim {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 46px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  cursor: pointer;
+}
+#kelimelerim span {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--key);
+  font-weight: 500;
+  font-size: 15px;
+}
+#kelimelerim .altinKelime {
+  background: var(--near);
+  color: #2b1a16;
+}
+#kelimelerim i {
+  margin: auto;
+  font-style: normal;
+  font-size: 15px;
+  opacity: 0.75;
+}
+#dokumAc {
+  background: var(--key);
+  margin-bottom: 8px;
+}
+#puanlar h2 {
+  margin-bottom: 4px;
+}
+#dokum {
+  margin: 10px 0 0;
+}
+#dokum div,
+#kelimeListesi li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid light-dark(#2b1a1622, #fbe9dc22);
+}
+#dokum dd {
+  margin: 0;
+  font-weight: 700;
+}
+#kelimeListesi {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+}
+#kelimeListesi .mini {
+  margin: 0;
+  gap: 3px;
+}
+#kelimeListesi .mini b {
+  width: 26px;
+  height: 28px;
+  font-size: 15px;
 }
 #deger {
   text-align: center;
