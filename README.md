@@ -19,7 +19,7 @@
 
 <table>
 <tr>
-<td width="340"><img src="gorseller/oynanis.gif" width="330" alt="Oynanış: zincir kopuyor, KALE yazılıyor, altın kelime KÖMÜR bulunuyor"></td>
+<td width="340"><img src="gorseller/oynanis.webp" width="330" alt="Oynanış: zincir kopuyor, REYHANİ yazılıyor, arkada panda bambudan kayıyor"></td>
 <td>
 
 ## Nasıl oynanır?
@@ -46,11 +46,13 @@
 | 🟨 | Altın kelimede var, yeri başka |
 | ⬜ | Altın kelimede yok, küle gider |
 
-## 30 bölüm, 30 manzara, 30 hayvan
+## 30 bölüm, 30 hayvan, 3D manzaralar
 
-<div align="center"><img src="gorseller/manzaralar.png" width="100%" alt="Oyundan beş farklı bölüm"></div>
+<div align="center"><img src="gorseller/manzaralar.webp" width="100%" alt="Oyundan beş 3D bölüm: orman, kar, bambu, çiftlik ve uzay"></div>
 
-- 🧊 **3D manzaralar:** Çay bardağı, bıyıklı amca, ağaçta kalan kedi, bambudan kayan panda ve daha fazlası. Zayıf cihazda kendini azaltır, 3D açılamazsa oyun 2D sürer.
+- 🧊 **3D manzaralar:** Gölge, yansıma, sis ve tüylü hayvanlar. Hepsi tarayıcıda, kütüphanesiz çizilir.
+- 🎭 **Arkada hayat var:** Şehirde ağ atan kahraman, karda kızakla kayan adam, çiftlikte el sallayan çiftçi, bambudan kayan panda. Çay bardağını, bıyıklı amcayı ve ağaçta kalan kediyi de ara.
+- 📱 **Cihazına uyar:** Zayıf cihazda görüntü kalitesini kendisi düşürür, 3D açılamazsa oyun 2D sürer.
 - 📒 **Kelime defteri:** Yazdığın her kelime, puanıyla birlikte listede durur.
 - 📅 **Günün oyunu:** Herkese aynı toplar, tek hak. Serini bozma.
 - 🪙 **Jeton ve mağaza:** Hedef puanı geçtikçe jeton kazan, ekstra atış ya da ipucu al. Gerçek para yok.
