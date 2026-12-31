@@ -1,3 +1,4 @@
+// Top vurulunca oyunun kısa bir an donması ve ekranın sarsılması bu dosyadan gelir.
 /* Game-Anything vuruş hissi: https://github.com/HKUDS/Game-Anything
 
 MIT License
