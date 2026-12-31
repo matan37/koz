@@ -28,7 +28,9 @@ const HARF_PUANI = {
   v: 7,
   y: 3,
   z: 4,
+  "*": 0,
 };
+const JOKER = "*";
 const UNLULER = "aeıioöuü";
 const HARF_SIKLIGI =
   "aaaaaaaaaaaaeeeeeeeeeiiiiiiiiııııınnnnnnnrrrrrrrlllllllkkkkkkddddmmmmttttyyyssssuuuuoooobbbüüüşşzzzgghhççccppvğğöf";
@@ -92,7 +94,25 @@ function komsuMu(a, b) {
   return a !== b && Math.hypot(p.x - q.x, p.y - q.y) < 1.05;
 }
 
-function bolumKur(bolum, altin) {
+function ozelTopSayisi(bolum) {
+  return {
+    bomba: bolum >= 5 && bolum % 3 !== 0 ? (bolum > 20 ? 2 : 1) : 0,
+    joker: bolum >= 6 && bolum % 2 === 0 ? 1 : 0,
+  };
+}
+
+function ozelToplariKoy(toplar, altinToplari, bolum) {
+  const rastgele = rastgeleUret(bolum * 104729 + 7);
+  const { bomba, joker } = ozelTopSayisi(bolum);
+  const yerler = karistir(
+    toplar.filter((top) => top.satir > 0 && top.satir < 5 && !altinToplari.has(top)),
+    rastgele,
+  );
+  yerler.slice(0, bomba).forEach((top) => (top.bomba = true));
+  yerler.slice(bomba, bomba + joker).forEach((top) => (top.harf = JOKER));
+}
+
+function bolumKur(bolum, altin, ozel = false) {
   const rastgele = rastgeleUret(bolum * 7919 + 13);
   const toplar = [];
   for (let satir = 0; satir < SATIR; satir++) {
@@ -116,6 +136,7 @@ function bolumKur(bolum, altin) {
     top.halkali = Boolean(top.halkali);
     if (!top.harf) top.harf = HARF_SIKLIGI[Math.floor(rastgele() * HARF_SIKLIGI.length)];
   });
+  if (ozel) ozelToplariKoy(toplar, new Set(yerler.slice(0, altin.length)), bolum);
   return toplar;
 }
 
@@ -155,6 +176,21 @@ function kopanToplar(toplar) {
   }
   return toplar.filter((top) => !bagli.has(top));
 }
+
+function dusenToplar(toplar, hedef) {
+  const dusen = new Set([hedef]);
+  for (const top of dusen) {
+    if (top.bomba) toplar.filter((diger) => komsuMu(top, diger)).forEach((diger) => dusen.add(diger));
+  }
+  const kalan = toplar.filter((top) => !dusen.has(top));
+  return [...dusen, ...kopanToplar(kalan)];
+}
+
+const EN_COK_CARPAN = 3;
+
+const isabetliMi = (dusen, bilinenler) => dusen.length > 1 || dusen[0].halkali || bilinenler.has(dusen[0].harf);
+
+const comboCarpani = (combo) => Math.max(1, Math.min(EN_COK_CARPAN, combo));
 
 function harfleriSay(harfler) {
   const sayim = {};
@@ -196,10 +232,11 @@ function tamPuan(kelime) {
 
 const harfPuanlari = (harfler) => harfler.reduce((t, harf) => t + HARF_PUANI[harf], 0);
 
-function puanDokumu({ toplanan, kelimeler, altin, atis, avBitti, kulKelimesi }) {
+function puanDokumu({ toplanan, comboPuani = 0, kelimeler, altin, atis, avBitti, kulKelimesi }) {
   const buldu = kelimeler.includes(altin);
   const dokum = {
     harf: harfPuanlari(toplanan),
+    combo: comboPuani,
     kelime: kelimeler.reduce((t, kelime) => t + tamPuan(kelime), 0),
     altin: buldu ? ALTIN_BONUSU : 0,
     kalanAtis: buldu && avBitti ? kalanAtisOdulu(atis) : 0,
@@ -226,7 +263,7 @@ function fazlayiYak(el, kul, altin) {
   while (el.length > EL_SINIRI) {
     const eldeki = harfleriSay(el.map(({ harf }) => harf));
     let i = el.length - 1;
-    while (i > 0 && eldeki[el[i].harf] <= (gereken[el[i].harf] || 0)) i--;
+    while (i > 0 && (el[i].harf === JOKER || eldeki[el[i].harf] <= (gereken[el[i].harf] || 0))) i--;
     kuleAt(kul, el.splice(i, 1)[0].harf);
   }
 }
@@ -292,6 +329,51 @@ function satinAlmaEngeli(urun, { jeton, gunluk, avda, alinan, sureBitti, buldu, 
   return jeton < MAGAZA[urun].fiyat ? "jeton" : null;
 }
 
+const ROZETLER = [
+  { id: "altin", ad: "İlk altın", nasil: "Bir altın kelime bul", jeton: 5, kosul: (d) => d.gecilen >= 1 || d.altin },
+  { id: "harf7", ad: "Uzun soluk", nasil: "7 harfli kelime yaz", jeton: 10, kosul: (d) => d.uzunluk >= 7 },
+  { id: "harf8", ad: "Söz ustası", nasil: "8 harfli kelime yaz", jeton: 20, kosul: (d) => d.uzunluk >= 8 },
+  { id: "combo5", ad: "Durdurulamaz", nasil: "Üst üste 5 isabetli atış yap", jeton: 10, kosul: (d) => d.combo >= 5 },
+  { id: "cig", ad: "Çığ", nasil: "Tek atışta 6 harf düşür", jeton: 10, kosul: (d) => d.dusen >= 6 },
+  { id: "bomba", ad: "Güm!", nasil: "Bir bomba patlat", jeton: 5, kosul: (d) => d.bomba },
+  { id: "joker", ad: "Her kalıba girer", nasil: "Jokerle kelime yaz", jeton: 5, kosul: (d) => d.joker },
+  { id: "kelime10", ad: "Çenesi düşük", nasil: "Bir oyunda 10 kelime yaz", jeton: 10, kosul: (d) => d.kelimeSayisi >= 10 },
+  { id: "puan500", ad: "500 kulübü", nasil: "Bir oyunda 500 puan yap", jeton: 20, kosul: (d) => d.puan >= 500 },
+  { id: "yildiz3", ad: "Üçü bir arada", nasil: "Bir bölümde 3 yıldız al", jeton: 10, kosul: (d) => d.yildiz >= 3 },
+  { id: "seri3", ad: "Alışkanlık", nasil: "Günün oyununda 3 gün üst üste", jeton: 10, kosul: (d) => d.seri >= 3 },
+  { id: "seri7", ad: "Haftanın yıldızı", nasil: "Günün oyununda 7 gün üst üste", jeton: 20, kosul: (d) => d.seri >= 7 },
+  { id: "meydan", ad: "Meydan benim", nasil: "Meydan okuyan arkadaşını geç", jeton: 10, kosul: (d) => d.meydan },
+  { id: "bolum10", ad: "Yolun üçte biri", nasil: "10 bölüm geç", jeton: 20, kosul: (d) => d.gecilen >= 10 },
+  { id: "bolum30", ad: "Köz ustası", nasil: "30 bölümün hepsini geç", jeton: 50, kosul: (d) => d.gecilen >= 30 },
+];
+
+const rozetTemizle = (rozetler) =>
+  ROZETLER.filter(({ id }) => Array.isArray(rozetler) && rozetler.includes(id)).map(({ id }) => id);
+
+const yeniRozetler = (durum, alinanlar) => ROZETLER.filter(({ id, kosul }) => !alinanlar.includes(id) && kosul(durum));
+
+const rozetBirlestir = (a, b) => rozetTemizle([...rozetTemizle(a), ...rozetTemizle(b)]);
+
+function gecmisDurum(ilerleme, seri) {
+  const kayitlar = Object.values(ilerleme && typeof ilerleme === "object" ? ilerleme : {}).map(ilerlemeTemizle);
+  return {
+    gecilen: kayitlar.filter(({ g }) => g).length,
+    yildiz: Math.max(0, ...kayitlar.map(({ y }) => y)),
+    puan: Math.max(0, ...kayitlar.map(({ p }) => p), tamSayi(seri?.rekor)),
+    seri: tamSayi(seri?.seri),
+  };
+}
+
+const meydanYaz = ({ bolum, gun, puan }) => `${gun ? `g${gun}` : bolum}-${puan}`;
+
+function meydanCoz(metin, bolumSayisi) {
+  const eslesme = /^(g?)([1-9]\d{0,4})-([1-9]\d{0,4})$/.exec(String(metin ?? ""));
+  if (!eslesme) return null;
+  const [no, puan] = [Number(eslesme[2]), Number(eslesme[3])];
+  if (eslesme[1]) return { bolum: null, gun: no, puan };
+  return no <= bolumSayisi ? { bolum: no, gun: null, puan } : null;
+}
+
 function gunNumarasi(tarih) {
   const bugun = Date.UTC(tarih.getFullYear(), tarih.getMonth(), tarih.getDate());
   return Math.round((bugun - Date.UTC(2026, 11, 23)) / 86400000) + 1;
@@ -355,7 +437,11 @@ const kodKontrolu = (metin) =>
     2,
   );
 
-function kayitKoduYap(ilerleme, seri, para, bolumSayisi) {
+const rozetSayisi = (rozetler) =>
+  ROZETLER.reduce((t, { id }, i) => t + (rozetTemizle(rozetler).includes(id) ? 2 ** i : 0), 0);
+const sayidanRozet = (sayi) => ROZETLER.filter((_, i) => Math.floor(sayi / 2 ** i) % 2).map(({ id }) => id);
+
+function kayitKoduYap(ilerleme, seri, para, rozetler, bolumSayisi) {
   let son = 0;
   for (let bolum = 1; bolum <= bolumSayisi; bolum++) if (ilerleme?.[bolum]) son = bolum;
   let bolumler = "";
@@ -365,17 +451,20 @@ function kayitKoduYap(ilerleme, seri, para, bolumSayisi) {
   }
   const seriKodu = seri ? kodla(seri.seri, 2) + kodla(seri.rekor, 2) + kodla(seri.oyun, 2) + kodla(seri.son, 3) : "";
   const { k, h } = paraTemizle(para);
-  const govde = `${bolumler}-${seriKodu}-${kodla(k, 3)}${kodla(h, 3)}`;
-  return `KOZ2-${govde}-${kodKontrolu(govde)}`.toUpperCase();
+  const govde = `${bolumler}-${seriKodu}-${kodla(k, 3)}${kodla(h, 3)}-${rozetSayisi(rozetler).toString(36)}`;
+  return `KOZ3-${govde}-${kodKontrolu(govde)}`.toUpperCase();
 }
 
 function kayitKoduCoz(kod, bolumSayisi) {
   const metin = String(kod).replace(/\s/g, "").toLowerCase();
-  const eslesme = /^(?:koz1-([0-9a-z]*-[0-9a-z]*)|koz2-([0-9a-z]*-[0-9a-z]*-[0-9a-z]{6}))-([0-9a-z]{2})$/.exec(metin);
+  const eslesme =
+    /^(?:koz1-([0-9a-z]*-[0-9a-z]*)|koz2-([0-9a-z]*-[0-9a-z]*-[0-9a-z]{6})|koz3-([0-9a-z]*-[0-9a-z]*-[0-9a-z]{6}-[0-9a-z]{1,8}))-([0-9a-z]{2})$/.exec(
+      metin,
+    );
   if (!eslesme) return null;
-  const govde = eslesme[1] ?? eslesme[2];
-  if (kodKontrolu(govde) !== eslesme[3]) return null;
-  const [bolumler, seriKodu, paraKodu] = govde.split("-");
+  const govde = eslesme[1] ?? eslesme[2] ?? eslesme[3];
+  if (kodKontrolu(govde) !== eslesme[4]) return null;
+  const [bolumler, seriKodu, paraKodu, rozetKodu = "0"] = govde.split("-");
   if (bolumler.length % 4 || bolumler.length > bolumSayisi * 4 || ![0, 9].includes(seriKodu.length)) return null;
   const ilerleme = {};
   for (let i = 0; i < bolumler.length; i += 4) {
@@ -389,12 +478,24 @@ function kayitKoduCoz(kod, bolumSayisi) {
   const para = paraKodu
     ? paraTemizle({ k: parseInt(paraKodu.slice(0, 3), 36), h: parseInt(paraKodu.slice(3), 36) })
     : baslangicParasi(ilerleme);
-  return { ilerleme, seri, para };
+  return { ilerleme, seri, para, rozetler: sayidanRozet(parseInt(rozetKodu, 36)) };
 }
 
 if (typeof module !== "undefined") {
   module.exports = {
     HARF_PUANI,
+    JOKER,
+    ALFABE,
+    ozelTopSayisi,
+    dusenToplar,
+    isabetliMi,
+    comboCarpani,
+    ROZETLER,
+    yeniRozetler,
+    rozetBirlestir,
+    gecmisDurum,
+    meydanYaz,
+    meydanCoz,
     UNLULER,
     SUTUN,
     EL_SINIRI,
