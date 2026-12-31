@@ -1,6 +1,7 @@
 // Bölümlerdeki karakter ve eşyalar: bıyıklı amca, ağaçta kalan kedi, çay bardağı ve arkadaşları.
 // Her model S (sahne) ve M (yeri, dönüşü, boyu) alır. Tabanı (0, 0, 0) noktasıdır, yüzü +z yönüne bakar.
 // S: { k: opak ağ, f: tüylü ağ, c: saydam ağ, grup(pivot, t => dönüşüm), lamba(nokta, renk, uzaklık, titrek) }
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Modeller = (() => {
   const { T, isik } = Motor3D;
   const KOYU = "#241a18";
