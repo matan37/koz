@@ -1,5 +1,3 @@
-// Kuralların testleri. Çalıştır: node --test
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -41,7 +39,6 @@ test("bölüm dizilişi herkese aynı, bütün toplar tavana bağlı", () => {
   });
 });
 
-// Harfleri bilen bir oyuncu gibi oynar. Verilen atışla toplayabildiği ilk denemede durur.
 function altinIcinAtis(kur, altin) {
   let enAz = Infinity;
   for (let deneme = 0; deneme < 60 && enAz > M.baslangicAtisi(altin.length); deneme++) {
@@ -87,7 +84,7 @@ test("kıvılcım topların arasından sızmaz, her açıda biter", () => {
   const toplar = M.bolumKur(1, ALTIN_KELIMELER[0]);
   for (let a = 0.12; a < Math.PI - 0.12; a += 0.005) {
     const { hedef, noktalar } = M.atisYolu(toplar, a);
-    assert.ok(hedef, `açı ${a}`); // üst satır dolu olduğu için mutlaka bir topa değer
+    assert.ok(hedef, `açı ${a}`);
     for (const { x } of noktalar) assert.ok(x >= 0 && x <= M.SUTUN);
   }
   assert.equal(M.atisYolu([], Math.PI / 2).hedef, null);
@@ -140,7 +137,6 @@ test("el dolunca altın kelimenin harfleri yanmaz", () => {
     ),
   );
   assert.ok(kul.length <= M.KUL_SINIRI);
-  // Altın kelime bulunduktan sonra önce kullanılmış harfler yanar.
   const sonra = [...bayat("çilek"), ...taze("abcdefgğhıjkl")];
   M.fazlayiYak(sonra, [], "");
   assert.equal(sonra.length, M.EL_SINIRI);
@@ -166,7 +162,7 @@ test("günün oyunu: 170 gün boyunca kelime geçerli ve verilen atışla toplan
   assert.equal(new Set(GUNUN_KELIMELERI).size, GUNUN_KELIMELERI.length);
   for (const kelime of GUNUN_KELIMELERI) {
     assert.ok(kelime.length === 5 && SOZLUK.has(kelime), kelime);
-    assert.ok(!ALTIN_KELIMELER.includes(kelime), kelime); // bölüm kelimesi günün kelimesini ele vermesin
+    assert.ok(!ALTIN_KELIMELER.includes(kelime), kelime);
   }
   for (let gun = 1; gun <= 170; gun++) {
     const altin = GUNUN_KELIMELERI[M.gununSirasi(gun, GUNUN_KELIMELERI.length)];
@@ -195,7 +191,7 @@ test("iki kayıt birleşince hiçbir ilerleme kaybolmaz", () => {
   const beklenen = {
     1: { y: 3, g: true, p: 150, d: 2 },
     2: { y: 2, g: true, p: 80, d: 4 },
-    3: { y: 1, g: true, p: 90, d: 1 }, // g alanı olmayan eski kayıt açık kalır
+    3: { y: 1, g: true, p: 90, d: 1 },
   };
   assert.deepEqual(M.ilerlemeBirlestir(a, b, 30), beklenen);
   assert.deepEqual(M.ilerlemeBirlestir(b, a, 30), beklenen);
@@ -287,5 +283,5 @@ test("mağaza: denemede tek alım, günün oyununda kapalı", () => {
 test("sadece 10, 15, 20, 25 ve 30. bölümler süreli", () => {
   const sureliler = ALTIN_KELIMELER.map((_, i) => i + 1).filter((bolum) => M.bolumSuresi(bolum) > 0);
   assert.deepEqual(sureliler, [10, 15, 20, 25, 30]);
-  assert.equal(M.bolumSuresi(null), 0); // günün oyunu süresiz
+  assert.equal(M.bolumSuresi(null), 0);
 });
