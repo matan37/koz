@@ -116,3 +116,7 @@ node denge.js    # zorluk simülasyonu
 - Ses motoru ve vuruş hissi: [Game-Anything](https://github.com/HKUDS/Game-Anything) (MIT)
 
 Lisans metinleri ilgili dosyaların başında durur.
+
+## Hak sahibi
+
+© 2026 Mert Atan. Tüm hakları saklıdır. Oyunu oynamak ve bağlantısını paylaşmak serbest, kodu ya da çizimleri kullanmak için izin gerekir. Ayrıntılar [LICENSE](LICENSE) dosyasında.
