@@ -1,3 +1,4 @@
+// Oyundaki alev, kıvılcım, zincir patlaması, havai fişek ve konfeti bu dosyayla çizilir.
 /* KÖZ piksel efektleri. pixelfx 0.3.1 kütüphanesinden derlendi: https://github.com/patch-gg/pixelfx
 
 MIT License
