@@ -8,6 +8,8 @@ const Sahne = (() => {
     yok: "#8f8580",
     altin: "#ffc93c",
     kul: "#c9c1bb",
+    joker: "#8e5bd0",
+    bomba: "#3d3539",
     yazi: "#2b1a16",
     golge: "#0003",
   };
@@ -81,6 +83,18 @@ const Sahne = (() => {
     g.fillText(metin, x, y);
   }
 
+  function fitilCiz(x, y, yaricap) {
+    const [ucX, ucY] = [x + yaricap * 0.95, y - yaricap * 0.95];
+    g.beginPath();
+    g.moveTo(x + yaricap * 0.55, y - yaricap * 0.7);
+    g.lineTo(ucX, ucY);
+    g.lineWidth = yaricap * 0.2;
+    g.strokeStyle = RENK.demir;
+    g.stroke();
+    daire(ucX, ucY, yaricap * 0.24, "#f2701d");
+    daire(ucX, ucY, yaricap * 0.12, RENK.altin);
+  }
+
   function topCiz(top, x, y, { bilinenler, yoklar }, hedefMi) {
     const b = olcu.birim;
     const yaricap = b * TOP_YARICAPI;
@@ -88,6 +102,13 @@ const Sahne = (() => {
     let renk = UNLULER.includes(top.harf) ? RENK.unlu : RENK.unsuz;
     if (yok) renk = RENK.yok;
     else if (bilinenler.has(top.harf)) renk = RENK.bilinen;
+    const joker = top.harf === JOKER;
+    let yazi = yok || joker ? "#fff" : RENK.yazi;
+    if (joker) renk = RENK.joker;
+    if (top.bomba) {
+      yazi = renk;
+      renk = RENK.bomba;
+    }
     daire(x + b * 0.05, y + b * 0.07, yaricap, RENK.golge);
     const resim = Gorsel3D.top(renk, Boolean(top.halkali), yaricap * olcu.yogunluk);
     if (resim) {
@@ -98,8 +119,9 @@ const Sahne = (() => {
       halka(x, y, yaricap, b * 0.085, RENK.demir);
       halka(x, y, yaricap - b * 0.015, b * 0.05, RENK.altin);
     }
+    if (top.bomba) fitilCiz(x, y, yaricap);
     if (hedefMi) halka(x, y, yaricap + b * 0.03, 3, "#fff");
-    yaziYaz(top.harf.toLocaleUpperCase("tr"), x, y + b * 0.03, b * 0.5, yok ? "#fff" : RENK.yazi);
+    yaziYaz(joker ? "★" : top.harf.toLocaleUpperCase("tr"), x, y + b * 0.03, b * 0.5, yazi);
   }
 
   function cerceveCiz() {
