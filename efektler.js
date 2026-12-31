@@ -1,4 +1,3 @@
-// Oyundaki alev, kıvılcım, zincir patlaması, havai fişek ve konfeti bu dosyayla çizilir.
 /* KÖZ piksel efektleri. pixelfx 0.3.1 kütüphanesinden derlendi: https://github.com/patch-gg/pixelfx
 
 MIT License
@@ -43,7 +42,6 @@ var Pikseller = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // efekt.src.js
   var efekt_src_exports = {};
   __export(efekt_src_exports, {
     altinKelime: () => altinKelime,
@@ -56,7 +54,6 @@ var Pikseller = (() => {
     zincirKoptu: () => zincirKoptu
   });
 
-  // pixelfx/src/core/math.js
   var TAU = Math.PI * 2;
   var clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
   var seg = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
@@ -126,14 +123,12 @@ var Pikseller = (() => {
     pick(list) {
       return list[Math.floor(this.next() * list.length)];
     }
-    /** Roughly normal, mean 0, sd 1. */
     gauss() {
       return (this.next() + this.next() + this.next() + this.next() - 2) * 1.732;
     }
   };
   var rng = (...ns) => new Rng(hash(...ns));
 
-  // pixelfx/src/core/color.js
   var rgb = (r, g2, b) => 255 << 24 | (b & 255) << 16 | (g2 & 255) << 8 | r & 255;
   var red = (c) => c & 255;
   var green = (c) => c >>> 8 & 255;
@@ -192,7 +187,6 @@ var Pikseller = (() => {
   var INK = hex("#0b0a10");
   var PATCH = hex("#f53cd1");
 
-  // pixelfx/src/core/sim.js
   var GRAVITY = 950;
   var CROSS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   var DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -202,7 +196,7 @@ var Pikseller = (() => {
   var rampAt = (r, t) => r[Math.min(r.length - 1, Math.max(0, Math.floor(t * r.length)))];
   var P = { SPARK: 0, MOTE: 1, STREAK: 2, FLAKE: 3, VAPOUR: 4, DUST: 5, STAR: 6, EMBER: 7, SMOKE: 8, FIRE: 9, BRAND: 10, GRIT: 11 };
   var PF = { SMOKES: 1, BIG: 2, BACK: 4 };
-  var SOFT = /* @__PURE__ */ new Set([P.VAPOUR, P.DUST, P.SMOKE]);
+  var SOFT = new Set([P.VAPOUR, P.DUST, P.SMOKE]);
   var Particles = class {
     constructor(opts = {}) {
       this.R = opts.rng ?? new Rng(opts.seed ?? 1);
@@ -213,7 +207,6 @@ var Pikseller = (() => {
       this.haze = opts.haze === void 0 ? null : hex(opts.haze);
       this.onLand = opts.onLand ?? null;
     }
-    /** delay: seconds before it appears; flag: PF bits. col 0 lets FIRE and SMOKE use their own ramps. */
     spawn(k, x, y, vx, vy, life, col = WHITE, size = 1, delay = 0, flag = 0) {
       this.list.push({ k, x, y, vx, vy, life, max: life, col: col ? hex(col) : 0, size, seed: this.R.next() * 100, delay, flag });
     }
@@ -511,7 +504,6 @@ var Pikseller = (() => {
     }
   }
 
-  // pixelfx/src/core/font.js
   var MINI = {
     A: ".#.|#.#|###|#.#|#.#",
     B: "##.|#.#|##.|#.#|##.",
@@ -661,17 +653,15 @@ var Pikseller = (() => {
     }
   }
 
-  // pixelfx/src/core/painter.js
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   var OUT = { c: 0, a: 1, l: 0, k: 0 };
-  var sprites = /* @__PURE__ */ new WeakMap();
+  var sprites = new WeakMap();
   var call = (v, ...args) => typeof v === "function" ? v(...args) : v;
   var Painter = class {
     constructor(frame2) {
       this.frame = frame2;
       this.reset();
     }
-    /** Re-read the frame and clear placement, fade and light strength. */
     reset() {
       const f = this.frame;
       this.w = f.w;
@@ -690,7 +680,6 @@ var Pikseller = (() => {
       this.layer = "front";
       return this;
     }
-    /** Put the effect's origin at (x, y) in frame space, mirrored if flip, rotated by angle (radians). */
     place(x, y, flip = false, angle = 0) {
       this.tx = x;
       this.ty = y;
@@ -699,7 +688,6 @@ var Pikseller = (() => {
       this.sn = Math.sin(angle);
       return this;
     }
-    // ---- transforms: local (effect) space <-> screen (frame) space
     toX(x, y) {
       return this.tx + x * this.fx * this.cs - y * this.sn;
     }
@@ -714,14 +702,12 @@ var Pikseller = (() => {
       const dx = sx - this.tx, dy = sy - this.ty;
       return -dx * this.sn + dy * this.cs;
     }
-    // the screen pixel of the local pixel cell holding (x, y): mirrors and rotations land on whole cells
     cellX(x, y) {
       return Math.floor(this.toX(Math.floor(x) + 0.5, Math.floor(y) + 0.5));
     }
     cellY(x, y) {
       return Math.floor(this.toY(Math.floor(x) + 0.5, Math.floor(y) + 0.5));
     }
-    // ---- raw writes, screen space, whole pixels. Color 0 means "nothing": it never erases what's there.
     put(sx, sy, c, a = 1) {
       if (!c) return;
       a *= this.fade;
@@ -741,10 +727,6 @@ var Pikseller = (() => {
       const b = Math.min(255, (d >>> 16 & 255) + (c >>> 16 & 255) * k) | 0;
       this.L[i] = 255 << 24 | b << 16 | g2 << 8 | r;
     }
-    /**
-     * Blend a color over what's there at alpha a (0..1), keeping the result's own alpha: soft smoke, vapour and
-     * mist. Use dithered dot() for hard pixel fades and blend() for translucent volumes.
-     */
     blendPx(sx, sy, c, a) {
       a *= this.fade;
       if (!c || a <= 4e-3) return;
@@ -754,11 +736,9 @@ var Pikseller = (() => {
       const ch = (s) => (c >>> s & 255) * k + (d >>> s & 255) * (1 - k) & 255;
       this.C[i] = (oa * 255 & 255) << 24 | ch(16) << 16 | ch(8) << 8 | ch(0);
     }
-    /** Translucent pixel at a local point. */
     blend(x, y, c, a) {
       this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a);
     }
-    /** A translucent disc: puffs of smoke, vapour, dust. c and a may be functions of (d: 0 center..1 rim, angle). */
     disc(cx, cy, r, c, a) {
       if (r < 0.5) return this.blend(cx, cy, call(c, 0, 0), call(a, 0, 0));
       this.each(cx - r, cy - r, cx + r, cy + r, (x, y, sx, sy) => {
@@ -768,28 +748,19 @@ var Pikseller = (() => {
         this.blendPx(sx, sy, call(c, d, ang), call(a, d, ang));
       });
     }
-    /** Read back the color under a local point (0 if empty). */
     get(x, y) {
       const sx = this.cellX(x, y) - this.ox, sy = this.cellY(x, y) - this.oy;
       return sx < 0 || sy < 0 || sx >= this.w || sy >= this.h ? 0 : this.C[sy * this.w + sx];
     }
-    // ---- pixels
-    /** One opaque pixel. */
     px(x, y, c) {
       this.put(this.cellX(x, y), this.cellY(x, y), c, 1);
     }
-    /** One pixel at alpha a (0..1), faded by ordered dither. */
     dot(x, y, c, a = 1) {
       if (a > 0) this.put(this.cellX(x, y), this.cellY(x, y), c, a);
     }
-    /** Add light to one pixel. */
     light(x, y, c, k = 1) {
       this.add(this.cellX(x, y), this.cellY(x, y), c, k);
     }
-    /**
-     * Visit every screen pixel whose center falls in the local box [x0, x1] x [y0, y1], with that center in
-     * local space: fn(lx, ly, sx, sy). The basis of every filled shape, so shapes mirror and rotate exactly.
-     */
     each(x0, y0, x1, y1, fn) {
       let ax = Infinity, bx = -Infinity, ay = Infinity, by = -Infinity;
       for (let k = 0; k < 4; k++) {
@@ -807,10 +778,6 @@ var Pikseller = (() => {
           fn(this.fromX(cx, cy), this.fromY(cx, cy), sx, sy);
         }
     }
-    /**
-     * A pixel shader over a local box. fn(x, y, out) returns a color, or sets out.c (color), out.a (alpha),
-     * out.l (light color, defaults to out.c) and out.k (light amount). Return nothing to leave the pixel alone.
-     */
     shade(x0, y0, x1, y1, fn) {
       const o = OUT;
       this.each(x0, y0, x1, y1, (lx, ly, sx, sy) => {
@@ -823,8 +790,6 @@ var Pikseller = (() => {
         if (o.k > 0) this.add(sx, sy, o.l || c, o.k);
       });
     }
-    // ---- shapes. Colors (c) and alphas (a) can be numbers or functions of the shape's own coordinates.
-    /** 1 px line. c and a may be functions of u (0 at the start, 1 at the end). */
     line(x0, y0, x1, y1, c, a = 1) {
       let sx = this.cellX(x0, y0), sy = this.cellY(x0, y0);
       const ex = this.cellX(x1, y1), ey = this.cellY(x1, y1);
@@ -846,11 +811,9 @@ var Pikseller = (() => {
         }
       }
     }
-    /** Lines through a list of points [[x, y], ...]. */
     polyline(pts, c, a = 1) {
       for (let i = 1; i < pts.length; i++) this.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], c, a);
     }
-    /** Thick segment with round ends. c and a may be functions of (u along, v across: 0 center, 1 edge). */
     beam(x0, y0, x1, y1, width, c, a = 1) {
       const r = width / 2, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1e-9;
       this.shade(Math.min(x0, x1) - r, Math.min(y0, y1) - r, Math.max(x0, x1) + r, Math.max(y0, y1) + r, (x, y, o) => {
@@ -862,7 +825,6 @@ var Pikseller = (() => {
         o.a = call(a, u, v);
       });
     }
-    /** Filled disc. c and a may be functions of (d: 0 center to 1 rim, angle). */
     circle(cx, cy, r, c, a = 1) {
       if (r < 0.6) return this.dot(cx, cy, call(c, 0, 0), call(a, 0, 0));
       this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
@@ -873,7 +835,6 @@ var Pikseller = (() => {
         o.a = call(a, d, ang);
       });
     }
-    /** Ellipse. c and a may be functions of (d: 0 center to 1 rim, angle). */
     ellipse(cx, cy, rx, ry, c, a = 1) {
       if (rx <= 0 || ry <= 0) return;
       this.shade(cx - rx, cy - ry, cx + rx, cy + ry, (x, y, o) => {
@@ -884,7 +845,6 @@ var Pikseller = (() => {
         o.a = call(a, d, ang);
       });
     }
-    /** Ring from radius r - w to r. c and a may be functions of (v: 0 inner to 1 outer, angle). */
     ring(cx, cy, r, w, c, a = 1) {
       const r0 = Math.max(0, r - w);
       this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
@@ -895,11 +855,6 @@ var Pikseller = (() => {
         o.a = call(a, v, ang);
       });
     }
-    /**
-     * Band of a ring from angle a0 to a1 (radians, a1 > a0), radius r - w to r: the slash and smear shape.
-     * c and a may be functions of (u: 0 at a0 to 1 at a1, v: 0 inner to 1 outer). w can be a function of u
-     * for a crescent that tapers at both ends.
-     */
     arc(cx, cy, r, w, a0, a1, c, a = 1) {
       const span = a1 - a0, wf = typeof w === "function";
       this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
@@ -915,7 +870,6 @@ var Pikseller = (() => {
         o.a = call(a, u, v);
       });
     }
-    /** Filled rectangle. */
     rect(x, y, w, h, c, a = 1) {
       if (this.sn === 0) {
         const X0 = Math.round(x), Y02 = Math.round(y), X1 = Math.round(x + w), Y1 = Math.round(y + h);
@@ -928,7 +882,6 @@ var Pikseller = (() => {
         o.a = a;
       });
     }
-    /** Filled polygon from points [[x, y], ...] (even-odd rule). */
     poly(pts, c, a = 1) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const [x, y] of pts) {
@@ -952,8 +905,6 @@ var Pikseller = (() => {
     tri(x0, y0, x1, y1, x2, y2, c, a = 1) {
       this.poly([[x0, y0], [x1, y1], [x2, y2]], c, a);
     }
-    // ---- light
-    /** Radial glow into the light buffer: k at the center, falling to 0 at radius r. */
     glow(x, y, r, c, k = 0.5) {
       if (r < 1 || k <= 4e-3) return;
       const cx = this.toX(x, y), cy = this.toY(x, y);
@@ -968,7 +919,6 @@ var Pikseller = (() => {
         }
       }
     }
-    /** Glow around a segment (a soft beam of light). */
     glowLine(x0, y0, x1, y1, r, c, k = 0.5) {
       if (r < 1 || k <= 4e-3) return;
       const ax = this.toX(x0, y0), ay = this.toY(x0, y0), bx = this.toX(x1, y1), by = this.toY(x1, y1);
@@ -984,7 +934,6 @@ var Pikseller = (() => {
           this.add(sx, sy, c, f * f * k);
         }
     }
-    /** Glow hugging a circle of radius R (a shockwave's light), falling off over width r. */
     glowRing(x, y, R, r, c, k = 0.5) {
       if (r < 1 || k <= 4e-3) return;
       const cx = this.toX(x, y), cy = this.toY(x, y), E = R + r;
@@ -996,12 +945,6 @@ var Pikseller = (() => {
           this.add(sx, sy, c, f * f * k);
         }
     }
-    // ---- sprites, text, masks
-    /**
-     * A little sprite from strings: rows like ["..##..", ".#oo#."], pal maps characters to colors
-     * ({ "#": "#222034", o: 0xff... }); "." and " " are empty. Top-left at (x, y).
-     * opts: { scale, a, flip (mirror left-right), flipY (upside down), tint (draw every pixel in one color) }.
-     */
     sprite(rows, pal, x, y, opts = {}) {
       let s = sprites.get(rows);
       if (!s) sprites.set(rows, s = rows.map((r) => [...r]));
@@ -1021,10 +964,6 @@ var Pikseller = (() => {
           else this.rect(x + col * k, y + row * k, k, k, c, a);
         }
     }
-    /**
-     * Pixel text. opts: { font: "mini" (3x5) | "big" (5x7), scale, align: "left" | "center" | "right",
-     * outline: color, shadow: color, a }. (x, y) is the top of the text, at the left, center or right.
-     */
     text(str, x, y, c, opts = {}) {
       const font = opts.font ?? "mini", k = opts.scale ?? 1, a = opts.a ?? 1, w = textWidth(str, font) * k;
       const left = Math.round(opts.align === "center" ? x - w / 2 : opts.align === "right" ? x - w : x), top = Math.round(y);
@@ -1033,17 +972,14 @@ var Pikseller = (() => {
       if (sh !== void 0) rasterText(str, font, (gx, gy) => this.rect(left + gx * k + 1, top + gy * k + 1, k, k, sh, a));
       rasterText(str, font, (gx, gy) => this.rect(left + gx * k, top + gy * k, k, k, call(c, gx, gy), a));
     }
-    /** Size of text in pixels: [w, h]. */
     measure(str, opts = {}) {
       const k = opts.scale ?? 1;
       return [textWidth(str, opts.font ?? "mini") * k, FONTS[opts.font ?? "mini"].h * k];
     }
-    /** Fill a mask ({ w, h, data }) with its top-left at (x, y). c may be a function of (mx, my). */
     mask(m, x, y, c, a = 1) {
       for (let my = 0; my < m.h; my++)
         for (let mx = 0; mx < m.w; mx++) if (m.data[my * m.w + mx]) this.dot(x + mx, y + my, call(c, mx, my), call(a, mx, my));
     }
-    /** The 1 px outline just outside a mask. */
     outline(m, x, y, c, a = 1) {
       const at = (mx, my) => mx >= 0 && my >= 0 && mx < m.w && my < m.h && m.data[my * m.w + mx];
       for (let my = -1; my <= m.h; my++)
@@ -1053,7 +989,6 @@ var Pikseller = (() => {
     }
   };
 
-  // pixelfx/src/core/actor.js
   var HERO = [
     "....kkkkk...",
     "..kkhhhhhk..",
@@ -1086,7 +1021,6 @@ var Pikseller = (() => {
     b: "#8a5a32",
     p: "#38334a",
     o: "#6a4030",
-    // the 2x character's extra detail
     H: "#a35d34",
     w: "#ffffff",
     m: "#a3564a",
@@ -1094,7 +1028,6 @@ var Pikseller = (() => {
     L: "#7f90b6",
     O: "#8f5a3f",
     P: "#4b4560",
-    // the scarf
     c: "#f53cd1",
     C: "#ff8fe6",
     D: "#a31f8a"
@@ -1172,7 +1105,6 @@ var Pikseller = (() => {
     return { mask: m, pixels: PIXELS[k], x, y, w: m.w, h: m.h, k, head: [0, y], chest: [0, k === 2 ? -26 : y + 11], ...k === 2 ? { eyes: [[13, 3], [15, 3]] } : {} };
   }
 
-  // pixelfx/src/core/fx.js
   function createFrame(w, h, ox = 0, oy = 0) {
     return { w, h, ox, oy, color: new Uint32Array(w * h), light: new Uint32Array(w * h) };
   }
@@ -1181,7 +1113,7 @@ var Pikseller = (() => {
     f.light.fill(0);
     return f;
   }
-  var painters = /* @__PURE__ */ new WeakMap();
+  var painters = new WeakMap();
   function painterFor(frame2) {
     let p = painters.get(frame2);
     if (!p) painters.set(frame2, p = new Painter(frame2));
@@ -1229,7 +1161,6 @@ var Pikseller = (() => {
           impl.draw(p, tt, opts);
         }
       },
-      /** Let it end: loops fade out, one-shots cut short. */
       stop() {
         if (stopAt === Infinity) stopAt = t;
       },
@@ -1287,7 +1218,6 @@ var Pikseller = (() => {
     return out;
   }
 
-  // pixelfx/src/core/scene.js
   var SKY = hex("#15131d");
   var SKY_TOP = hex("#0d0b14");
   var SKY_LOW = hex("#221d33");
@@ -1296,7 +1226,6 @@ var Pikseller = (() => {
   var FLOOR_DARK = hex("#211d2d");
   var MORTAR = hex("#1a1724");
 
-  // pixelfx/src/core/rig.js
   var PAL2 = Object.fromEntries(Object.entries(DUMMY_PAL).map(([k, v]) => [k, hex(v) >>> 0]));
   var INK2 = PAL2.k;
   var SEAM = PAL2.J;
@@ -1487,7 +1416,6 @@ var Pikseller = (() => {
     for (let i = from; i <= to; i += 0.4) for (let k = -r; k <= r + 0.01; k += 0.4) T(i, k, k > 0.1 ? d : a);
   };
   var WEAPONS = {
-    // the fist is at i = 0; `two` is where the other hand goes; `across`: the handle lies across the weapon's length
     sword: { two: -4.4, draw(T, q) {
       const end = q.two ? -6.5 : -2.6;
       haft(T, end, 2.2, STEEL.grip, STEEL.gripD);
@@ -1576,7 +1504,6 @@ var Pikseller = (() => {
   var REST_FRAMES = null;
   REST_FRAMES = solve({}).B;
 
-  // pixelfx/src/core/act.js
   var TW = 38;
   var TH = 52;
   var TP = Object.fromEntries(Object.entries({ ink: "#0b0a1a", wood: "#724c2e", woodL: "#a0703a", woodD: "#4e331f", straw: "#d2aa55", strawL: "#f0d98a", burlapD: "#86643a", burlap: "#b38b57", burlapL: "#c9a26c", red: "#9a2f3c", redL: "#c4434f", white: "#ffffff" }).map(([k, v]) => [k, hex(v)]));
@@ -1667,14 +1594,12 @@ var Pikseller = (() => {
       NEAREST[r * 24 + c] = best;
     }
 
-  // pixelfx/src/fx/projectiles/muzzle-pistol.js
   var muzzle_pistol_exports = {};
   __export(muzzle_pistol_exports, {
     create: () => create,
     meta: () => meta
   });
 
-  // pixelfx/src/fx/projectiles/_lib.js
   function cloud(p, list, R, WR, { dens = 1.5, max = 0.86, clip, lit = 1 } = {}) {
     if (!list.length) return;
     let X0 = Infinity, Y02 = Infinity, X1 = -Infinity, Y1 = -Infinity;
@@ -1852,7 +1777,6 @@ var Pikseller = (() => {
     }
   }
 
-  // pixelfx/src/fx/projectiles/muzzle-pistol.js
   var meta = {
     name: "Pistol shot",
     desc: "One pistol shot from a muzzle `height` px above the floor (the origin): a spiky white-cored flash, sparks, a curl of smoke hooking up and back, a casing that bounces and settles.",
@@ -1916,7 +1840,6 @@ var Pikseller = (() => {
     };
   }
 
-  // pixelfx/src/fx/impacts/hit-spark.js
   var hit_spark_exports = {};
   __export(hit_spark_exports, {
     create: () => create2,
@@ -2004,14 +1927,12 @@ var Pikseller = (() => {
     };
   }
 
-  // pixelfx/src/fx/impacts/crit-hit.js
   var crit_hit_exports = {};
   __export(crit_hit_exports, {
     create: () => create3,
     meta: () => meta3
   });
 
-  // pixelfx/src/fx/impacts/_lib.js
   var SOOT = hex("#0d0a12");
   var OUTLINE = hex("#1a1422");
   var LIGHT2 = Math.atan2(-1, -1);
@@ -2051,7 +1972,6 @@ var Pikseller = (() => {
     }
   }
 
-  // pixelfx/src/fx/impacts/crit-hit.js
   var meta3 = {
     name: "Critical hit",
     desc: "A critical hit: a jagged starburst slams in white and overshoots, a ring breaks into flying arcs, sparks streak off, shards tumble to the floor under a big flare.",
@@ -2149,14 +2069,12 @@ var Pikseller = (() => {
     };
   }
 
-  // pixelfx/src/fx/pickups/collect-burst.js
   var collect_burst_exports = {};
   __export(collect_burst_exports, {
     create: () => create4,
     meta: () => meta4
   });
 
-  // pixelfx/src/fx/pickups/_lib.js
   var SHADOW = hex("#100e17");
   var INK3 = hex("#0b0814");
   function glint(p, x, y, arm, c, k = 0.4, tip = scale(c, 0.8)) {
@@ -2170,7 +2088,6 @@ var Pikseller = (() => {
     p.glow(X + 0.5, Y + 0.5, 3 + n * 2.5, c, k);
   }
 
-  // pixelfx/src/fx/pickups/collect-burst.js
   var meta4 = {
     name: "Collect burst",
     desc: "The moment of pickup: a white flash and a cross of light, a thin ring snapping out ahead of a softer one, twinkles thrown wide on curving paths that brake, hang and wink out.",
@@ -2248,7 +2165,6 @@ var Pikseller = (() => {
     };
   }
 
-  // pixelfx/src/fx/explosions/firework-burst.js
   var firework_burst_exports = {};
   __export(firework_burst_exports, {
     create: () => create5,
@@ -2385,7 +2301,6 @@ var Pikseller = (() => {
     p.glow(x, y, 2 + L * 0.3, WHITE, 0.25);
   }
 
-  // pixelfx/src/fx/ui/confetti.js
   var confetti_exports = {};
   __export(confetti_exports, {
     create: () => create6,
@@ -2539,7 +2454,6 @@ var Pikseller = (() => {
     };
   }
 
-  // pixelfx/src/fx/spawn/poof.js
   var poof_exports = {};
   __export(poof_exports, {
     create: () => create7,
@@ -2666,7 +2580,6 @@ var Pikseller = (() => {
     };
   }
 
-  // efekt.src.js
   var PIKSEL = 2;
   var EN_GENIS = 760;
   var EN_COK = 14;
