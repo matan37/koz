@@ -1,4 +1,5 @@
 // Kuralların testleri. Çalıştır: node --test
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
