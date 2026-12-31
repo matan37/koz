@@ -1,5 +1,3 @@
-// Bölümlerin manzaraları. 10 yer x 3 vakit (gündüz, gün batımı, gece) = 30 farklı görünüm.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Manzara = (() => {
   const VAKITLER = [
     { ad: "gunduz", ust: null, alt: null, ortu: null },
@@ -7,7 +5,6 @@ const Manzara = (() => {
     { ad: "gece", ust: "#0b1230", alt: "#2b3f7a", ortu: "#0a1238a6" },
   ];
 
-  // Her yer: gündüz gökyüzü renkleri, o yerin hayvanları (gündüz, batım, gece) ve çizimi
   const YERLER = [
     { ad: "ev", gok: ["#d64a2f", "#d64a2f"], hayvanlar: ["kedi", "kopek", "hamster"], ciz: ev },
     { ad: "orman", gok: ["#1d6f8f", "#7cc3b0"], hayvanlar: ["tilki", "ayi", "baykus"], ciz: orman },
@@ -26,15 +23,12 @@ const Manzara = (() => {
   let H = 0;
   let rastgele;
 
-  /** 1. bölümden başlayan sıra numarası için yer, vakit ve hayvan. */
   function tema(sira) {
     const i = (((sira - 1) % 30) + 30) % 30;
     const yer = YERLER[i % 10];
     const vakitNo = Math.floor(i / 10);
     return { yer, vakit: VAKITLER[vakitNo], hayvan: yer.hayvanlar[vakitNo], sira: i + 1 };
   }
-
-  // ---------- Çizim yardımcıları. x ve y 0-1 arası oran, b ise ekrana göre birim ----------
 
   const birim = () => Math.min(W, H * 0.9) / 100;
   function daire(x, y, r, renk) {
@@ -54,7 +48,6 @@ const Manzara = (() => {
     g.fillStyle = renk;
     g.fillRect(x, y, en, boy);
   }
-  /** Dalgalı tepe: ekranın altına kadar dolu. */
   function tepe(y, yukseklik, dalga, kayma, renk) {
     g.beginPath();
     g.moveTo(0, H);
@@ -66,7 +59,6 @@ const Manzara = (() => {
     g.fillStyle = renk;
     g.fill();
   }
-  /** Bir şekli ekran genişliğine eşit aralıkla, hafif rastgele dizer. */
   function sirala(aralik, ciz) {
     const b = birim();
     const adet = Math.ceil(W / (aralik * b)) + 1;
@@ -108,10 +100,8 @@ const Manzara = (() => {
     dortgen(x - boy * 0.04, y - boy * 0.08, boy * 0.08, boy * 0.12, "#5a3a28");
   }
 
-  // ---------- Yerler ----------
-
   function ev() {
-    dortgen(0, 0, W, H, "#a8361f"); // derz rengi
+    dortgen(0, 0, W, H, "#a8361f");
     const [en, boy] = [62, 28];
     for (let s = 0; s * boy < H; s++) {
       for (let k = -1; k * en < W; k++) {
@@ -367,7 +357,6 @@ const Manzara = (() => {
     });
   }
 
-  /** Manzarayı tuvale bir kez çizer. Bölüm ya da ekran boyutu değişince yeniden çağrılır. */
   function ciz(tuval, sira) {
     const kutu = tuval.parentElement.getBoundingClientRect();
     if (!kutu.width || !kutu.height) return;
@@ -380,7 +369,6 @@ const Manzara = (() => {
     const evde = yer.ad === "ev";
     rastgele = rastgeleUret(no * 97);
 
-    // Gökyüzü
     const ana = tuval.getContext("2d");
     g = ana;
     g.setTransform(yogunluk, 0, 0, yogunluk, 0, 0);
@@ -397,7 +385,6 @@ const Manzara = (() => {
     }
     if (vakit.ad === "batim" && !evde && !uzayda) daire(W * 0.24, H * 0.56, 12 * birim(), "#ffd27a");
 
-    // Manzara ayrı katmana çizilir, üstüne vaktin rengi sadece dolu yerlere sürülür
     const katman = document.createElement("canvas");
     katman.width = tuval.width;
     katman.height = tuval.height;
@@ -411,14 +398,13 @@ const Manzara = (() => {
     }
     ana.drawImage(katman, 0, 0, W, H);
 
-    // Üstteki beyaz yazılar her manzarada okunsun
     const golge = ana.createLinearGradient(0, 0, 0, Math.min(190, H * 0.4));
     golge.addColorStop(0, "#00000066");
     golge.addColorStop(0.7, "#00000052");
     golge.addColorStop(1, "#00000000");
     ana.fillStyle = golge;
     ana.fillRect(0, 0, W, H * 0.4);
-    Gorsel3D.manzara(tuval, sira, tema(sira)); // hazır olunca bunun üstüne belirir
+    Gorsel3D.manzara(tuval, sira, tema(sira));
   }
 
   return { ciz, tema };
