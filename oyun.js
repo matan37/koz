@@ -1,5 +1,3 @@
-// KÖZ'ün akışı: atış, kelime onayı, kül, yıldızlar ve kayıt. Kurallar mantik.js'te, çizim cizim.js'te.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 (() => {
   const $ = (id) => document.getElementById(id);
   const buyuk = (metin) => metin.toLocaleUpperCase("tr");
@@ -19,11 +17,8 @@
     tekrar: () => "Bu kelimeyi zaten kullandın.",
   };
 
-  // ---------- Kayıt ----------
-
   const { oku, yaz } = Kayit;
 
-  /** İlerleme: { bolum: { y: yıldız, p: en iyi puan, d: deneme sayısı, g: bölüm geçildi mi } } */
   const ilerlemeOku = (bolum) => ilerlemeTemizle(oku("koz:ilerleme")?.[bolum]);
   function ilerlemeYaz(bolum, kayit) {
     const hepsi = oku("koz:ilerleme");
@@ -34,7 +29,6 @@
     return kayit && Number.isInteger(kayit.seri) ? kayit : undefined;
   };
   const paraOku = () => paraTemizle(oku("koz:para"));
-  /** Satın alınan ipuçları: { bolum: açılan harfin sırası }. Tekrar denemede de açık kalır. */
   const ipucularOku = () => {
     const kayit = oku("koz:ipucular");
     return kayit && typeof kayit === "object" ? kayit : {};
@@ -42,16 +36,13 @@
   const bugun = () => gunNumarasi(new Date());
   const bolumAcik = (bolum) => bolum === 1 || ilerlemeOku(bolum - 1).g;
 
-  // ---------- Oyunun durumu ----------
-
-  let oyun; // kaydedilen kısım
-  let toplar = []; // tavanda kalan toplar
-  let secili = []; // kelimeye konan harflerin sırası
-  let mesgul = false; // animasyon oynarken dokunuşları yok say
+  let oyun;
+  let toplar = [];
+  let secili = [];
+  let mesgul = false;
   let aci = Math.PI / 2;
   let nisanAliyor = false;
 
-  // Oyun ya bir bölümdür (bolum dolu, gun null) ya da günün oyunudur (gun dolu, bolum null).
   const altinBul = ({ bolum, gun }) =>
     gun ? GUNUN_KELIMELERI[gununSirasi(gun, GUNUN_KELIMELERI.length)] : ALTIN_KELIMELER[bolum - 1];
   const toplariKur = (o) => (o.gun ? gunlukKur(o.gun, altinBul(o)) : bolumKur(o.bolum, altinBul(o)));
@@ -62,37 +53,34 @@
       bolum,
       gun,
       kalanToplar: toplariKur({ bolum, gun }).map((top) => top.id),
-      el: [], // { harf, taze }
+      el: [],
       kul: [],
       kelimeler: [],
       atis: baslangicAtisi(altin.length),
-      altinAtisi: 0, // altın kelime bulunduğunda kaç atış kalmıştı
+      altinAtisi: 0,
       puan: 0,
-      asama: "av", // av -> kul -> son
+      asama: "av",
       kulKelimesi: "",
       hediye: false,
-      deneme: 0, // ilk atışta verilir
-      sure: bolumSuresi(bolum), // kalan saniye, süresiz bölümde hep 0
-      alinan: false, // bu denemede mağazadan bir şey alındı mı
-      kazanc: 0, // oyun bitince kazanılan jeton
+      deneme: 0,
+      sure: bolumSuresi(bolum),
+      alinan: false,
+      kazanc: 0,
     };
   }
 
   const altin = () => altinBul(oyun);
-  // Bölüm numarası manzarayı ve hayvanı belirler. Günün oyununda her gün başkası gelir.
   const temaSirasi = () => (oyun.gun ? ((oyun.gun * 7) % 30) + 1 : oyun.bolum);
   const hedef = () => (oyun.gun ? GUNLUK_HEDEF : hedefPuan(oyun.bolum));
   const buldu = () => oyun.kelimeler.includes(altin());
   const sureli = () => bolumSuresi(oyun.bolum) > 0;
   const sureBitti = () => sureli() && oyun.sure <= 0;
-  /** Süre bittiyse uzun kelime de atış kazandırmaz. */
   const kelimeninAtisi = (harfler) => (sureBitti() ? 0 : ekAtis(harfler));
   const eldekiHarfler = () => (oyun.asama === "kul" ? oyun.kul.map((harf) => ({ harf, taze: true })) : oyun.el);
   const seciliHarfler = () => {
     const harfler = eldekiHarfler();
     return secili.map((i) => harfler[i]);
   };
-  /** Puan her zaman oyunun durumundan hesaplanır: toplanan harfler, kelimeler ve ödüller. */
   function dokum() {
     const kalan = new Set(oyun.kalanToplar);
     return puanDokumu({
@@ -116,19 +104,16 @@
       altinAtisi: oyun.altinAtisi,
     });
 
-  /** Kelimelerden öğrenilenler: altın kelimede olan ve olmayan harfler. */
   function harfBilgisi() {
     const bilinenler = new Set();
     const yoklar = new Set();
     for (const kelime of oyun.kelimeler) {
       renklendir(kelime, altin()).forEach((renk, i) => (renk === "gri" ? yoklar : bilinenler).add(kelime[i]));
     }
-    // Kelimede fazladan geçen harf gri olur ama altın kelimede yine de vardır.
     for (const harf of bilinenler) yoklar.delete(harf);
     return { bilinenler, yoklar };
   }
 
-  /** İlk sürümün kaydını yeni biçime çevirir. */
   function eskiKaydiCevir(kayit) {
     if (!kayit || !Array.isArray(kayit.toplar) || !Array.isArray(kayit.soz)) return kayit;
     return {
@@ -146,7 +131,6 @@
     };
   }
 
-  /** Bozuk ya da elle değiştirilmiş kaydı kabul etmez. Geçersizse null döner. */
   function kaydiDogrula(ham) {
     let k;
     try {
@@ -181,20 +165,18 @@
       kul: k.kul,
       kelimeler: k.kelimeler,
       atis: k.atis,
-      altinAtisi: sayiMi(k.altinAtisi, 200) ? k.altinAtisi : k.atis, // önceki sürümde bu alan yoktu
+      altinAtisi: sayiMi(k.altinAtisi, 200) ? k.altinAtisi : k.atis,
       puan: k.puan,
       asama: k.asama,
       kulKelimesi: kulTamam ? k.kulKelimesi : "",
       hediye: k.hediye === true,
       deneme: sayiMi(k.deneme, 100000) ? k.deneme : 1,
-      // Para ve süre gelmeden önceki kayıtlarda bunlar yoktu.
       sure: Number.isFinite(k.sure) && k.sure >= 0 && k.sure <= bolumSuresi(kimlik.bolum) ? k.sure : bolumSuresi(kimlik.bolum),
       alinan: k.alinan === true,
       kazanc: sayiMi(k.kazanc, 1000) ? k.kazanc : 0,
     };
   }
 
-  /** Günün oyunu ile bölüm ayrı saklanır, birinden öbürüne geçince ikisi de kaybolmaz. */
   function kaydet() {
     oyunuYaz();
     yaz("koz:zaman", Date.now());
@@ -205,7 +187,6 @@
     yaz("koz:son", oyun.gun ? "gun" : "bolum");
   }
 
-  /** Geçilmemiş ilk bölüm. Yarım oyun kaydı kaybolsa bile oyuncu 1. bölüme düşmez. */
   function siradakiBolum() {
     let bolum = 1;
     while (bolum < BOLUM_SAYISI && ilerlemeOku(bolum).g) bolum++;
@@ -223,7 +204,6 @@
     oyunuAc(kayit && !kayit.gun ? kayit : yeniOyun({ bolum: siradakiBolum() }), sessiz);
   }
 
-  /** sessiz: oyuncu istemeden açılıyor (sayfa açılışı gibi), en yeni hamle sayılmaz. */
   function oyunuAc(yeni, sessiz = false) {
     oyun = yeni;
     const kalan = new Set(oyun.kalanToplar);
@@ -239,8 +219,6 @@
     ipucuGoster();
   }
 
-  // ---------- Kaydı taşıma ----------
-
   const KAYIT_YERI = {
     tarayici: "İlerlemen sadece bu tarayıcıda duruyor. Başka telefonda ya da tarayıcıda sürdürmek için kodunu al.",
     yok: "Dikkat: bu pencere kayıt tutmuyor, kapatınca ilerlemen gider. Oyunu Safari ya da Chrome'da aç.",
@@ -248,7 +226,7 @@
 
   async function koduKopyala() {
     const kod = kayitKoduYap(oku("koz:ilerleme"), seriOku(), paraOku(), BOLUM_SAYISI);
-    $("kod").value = kod; // kopyalama izni yoksa elle seçilebilsin
+    $("kod").value = kod;
     try {
       await navigator.clipboard.writeText(kod);
       $("kodDurum").textContent = "Kod kopyalandı. Kendine mesaj at, öbür yerde buraya yapıştır.";
@@ -268,7 +246,6 @@
     yaz("koz:para", paraBirlestir(paraOku(), gelen.para));
     const seri = seriBirlestir(seriOku(), gelen.seri);
     if (seri) yaz("koz:seri", seri);
-    // Yarım bir oyunu yoksa sıradaki bölüme götür
     if (!oyun.gun && (!oyun.deneme || oyun.asama === "son")) oyunuAc(yeniOyun({ bolum: siradakiBolum() }));
     else kaydet();
     $("kod").value = "";
@@ -276,8 +253,6 @@
     ciz();
     $("kodDurum").textContent = `Yüklendi! Sıradaki bölümün: ${siradakiBolum()}.`;
   }
-
-  // ---------- Yazılar ----------
 
   let ipucuZamani;
   function ipucuGoster(metin = ipucuMetni(), gecici = false) {
@@ -330,8 +305,6 @@
     return eldekiHarfler().length ? "En az 3 harf seç." : "Elin boş. Harf vur.";
   }
 
-  // ---------- Çizim ----------
-
   function ciz() {
     const bilgi = harfBilgisi();
     skoruYaz(toplamPuan());
@@ -349,7 +322,6 @@
     sahneyiCiz(bilgi);
   }
 
-  // Puan hedefine sayarak çıkar. Yeni oyunda ya da hareket azaltılmışsa hemen yazılır.
   let gorunenPuan = 0;
   let gorunenOyun = null;
   let skorIstegi = 0;
@@ -408,20 +380,17 @@
     });
   }
 
-  /** Geçilemeyen bölümde hediye açılan ilk harflerin sayısı. */
   function hediyeHarfSayisi() {
     if (oyun.gun || oyun.asama === "son") return 0;
     const { d, g } = ilerlemeOku(oyun.bolum);
     return g ? 0 : yardimHarfSayisi(oyun.deneme || d + 1);
   }
 
-  /** Mağazadan alınan ipucunun açtığı harfin sırası, yoksa -1. */
   function alinanIpucu() {
     const sira = oyun.gun ? undefined : ipucularOku()[oyun.bolum];
     return Number.isInteger(sira) && sira >= 0 && sira < altin().length ? sira : -1;
   }
 
-  /** Altın kelimenin yazılan kelimelerle yeri kesinleşen harfleri, gerisi boş. */
   function acilanHarfler() {
     const acilan = Array(altin().length).fill("");
     for (const kelime of oyun.kelimeler) {
@@ -432,10 +401,8 @@
     return acilan;
   }
 
-  /** İpucunun açacağı yer: hediyeler baştan açıldığı için o sondan açar. Kapalı yer kalmadıysa -1. */
   const acilacakYuva = () => acilanHarfler().findLastIndex((harf, i) => !harf && i >= hediyeHarfSayisi());
 
-  /** Altın kelimenin sadece yeri kesinleşen, hediye edilen ve ipucuyla açılan harfleri görünür. */
   function yuvalariCiz() {
     const acilan = acilanHarfler();
     const hediye = hediyeHarfSayisi();
@@ -447,7 +414,6 @@
 
   function eliCiz({ bilinenler }) {
     const harfler = eldekiHarfler();
-    // Harf seçilmemişken kelimenin yerinde yazılmış kelimeler durur.
     $("kelime").hidden = !secili.length;
     $("kelimelerim").hidden = secili.length > 0;
     $("kelimelerim").innerHTML = oyun.kelimeler.length
@@ -473,7 +439,6 @@
 
   const kelimeKazanci = (kelime) => tamPuan(kelime) + (kelime === altin() ? ALTIN_BONUSU : 0);
 
-  /** Yazılan kelimeler, renkleri ve puanın nereden geldiği. */
   function puanlariGoster() {
     const d = dokum();
     $("puanlarBaslik").textContent = `${d.toplam} puan`;
@@ -529,7 +494,7 @@
       .join("");
     if (Kayit.nerede() === "yok") cumleler.push("Dikkat: bu pencere kayıt tutmuyor!");
     $("ozet").textContent = cumleler.join(" ");
-    $("tekrar").hidden = Boolean(oyun.gun); // günün oyununda tek hak var
+    $("tekrar").hidden = Boolean(oyun.gun);
     $("tekrar").className = "";
     $("sonraki").hidden = false;
     if (oyun.gun) {
@@ -540,7 +505,6 @@
     }
     const gecildi = ilerlemeOku(oyun.bolum).g;
     const sonuncu = oyun.bolum >= BOLUM_SAYISI;
-    // Bölüm geçilmediyse tek yol tekrar denemek.
     $("sonraki").hidden = !gecildi;
     $("tekrar").className = gecildi ? "" : "ana";
     $("sonraki").disabled = sonuncu;
@@ -560,7 +524,6 @@
   function gunlukDurumMetni() {
     const kayit = gunlukKaydi();
     const seri = seriOku();
-    // Dün oynanmadıysa seri zaten kopmuştur.
     const gunSayisi = seri && seri.son >= bugun() - 1 ? seri.seri : 0;
     const seriMetni = gunSayisi ? `, seri ${gunSayisi}` : "";
     if (kayit?.asama === "son") return `Bugün oynadın${seriMetni}`;
@@ -581,8 +544,6 @@
     }).join("");
   }
 
-  // ---------- Süre ----------
-
   const SURE_UYARISI = 30;
   const sureYazisi = (saniye) => {
     const tam = Math.ceil(saniye);
@@ -595,7 +556,6 @@
     $("sure").className = oyun.sure <= SURE_UYARISI ? "azaldi" : "";
   }
 
-  /** Süre ilk atışla başlar. Animasyonda, pencere açıkken ve oyun arkadayken durur. */
   const sureIsliyor = () =>
     sureli() &&
     !sureBitti() &&
@@ -608,13 +568,12 @@
   let sonTik = performance.now();
   function sureyiIslet() {
     const simdi = performance.now();
-    const gecen = Math.min(1, (simdi - sonTik) / 1000); // uyuyan telefon süreyi yemesin
+    const gecen = Math.min(1, (simdi - sonTik) / 1000);
     sonTik = simdi;
     if (!sureIsliyor()) return;
     const eski = oyun.sure;
     oyun.sure = Math.max(0, eski - gecen);
     if (sureBitti()) {
-      // Bölüm bitmez, sadece atışlar biter. Eldeki harflerle kelime yazılabilir.
       oyun.atis = 0;
       nisanAliyor = false;
       kaydet();
@@ -623,14 +582,12 @@
       return ipucuGoster();
     }
     sureyiCiz();
-    if (Math.ceil(eski / 5) !== Math.ceil(oyun.sure / 5)) oyunuYaz(); // sayfa yenilenince süre başa dönmesin
+    if (Math.ceil(eski / 5) !== Math.ceil(oyun.sure / 5)) oyunuYaz();
     if (eski > SURE_UYARISI && oyun.sure <= SURE_UYARISI) {
       Ses.sonAtis();
       ipucuGoster(`Son ${SURE_UYARISI} saniye!`, true);
     }
   }
-
-  // ---------- Mağaza ----------
 
   const enIyiPuan = () => (oyun.gun ? 0 : ilerlemeOku(oyun.bolum).p);
 
@@ -669,7 +626,7 @@
 
   function satinAl(urun) {
     if (mesgul || magazaEngeli(urun)) return magazayiCiz();
-    denemeyiBaslat(); // alınan şey, bölüm yanlışlıkla baştan açılıp silinmesin
+    denemeyiBaslat();
     const para = paraOku();
     yaz("koz:para", { ...para, h: para.h + MAGAZA[urun].fiyat });
     oyun.alinan = true;
@@ -686,8 +643,6 @@
     ciz();
     ipucuGoster(mesaj, true);
   }
-
-  // ---------- Atış ----------
 
   function denemeyiBaslat() {
     if (oyun.deneme) return;
@@ -718,9 +673,9 @@
     oyun.atis--;
     oyun.el.push(...gelen.map(({ harf }) => ({ harf, taze: true })));
     const elTasti = oyun.el.length > EL_SINIRI;
-    if (elTasti) secili = []; // sıralar değişeceği için seçim sıfırlanır
+    if (elTasti) secili = [];
     fazlayiYak(oyun.el, oyun.kul, buldu() ? "" : altin());
-    kaydet(); // önce kaydet: animasyon sırasında sayfa kapansa da atış geri alınamaz
+    kaydet();
 
     const vurusSesi = () => {
       Ses.topVuruldu();
@@ -759,15 +714,13 @@
 
   function nisanAl(olay) {
     const { x, y } = Sahne.namluyaGore(olay.clientX, olay.clientY);
-    nisanAliyor = y > 0.15; // namlunun altına çekmek atıştan vazgeçmektir
+    nisanAliyor = y > 0.15;
     if (nisanAliyor) aciAyarla(Math.atan2(y, x));
     sahneyiCiz();
   }
   function aciAyarla(yeniAci) {
     aci = Math.max(0.12, Math.min(Math.PI - 0.12, yeniAci));
   }
-
-  // ---------- Kelime ----------
 
   function harfSec(sira) {
     if (mesgul || oyun.asama === "son" || secili.includes(sira) || secili.length >= EN_UZUN_KELIME) return;
@@ -797,13 +750,11 @@
     oyun.atis += ek;
     if (altinMi) oyun.altinAtisi = oyun.atis;
     oyun.kelimeler.push(kelime);
-    // Griler küle gider. Sarı ve yeşiller ele döner ama ek atış için artık yeni sayılmaz.
     oyun.el = oyun.el.filter((harf) => !harfler.includes(harf));
     harfler.forEach(({ harf }, i) => {
       if (renkler[i] === "gri") kuleAt(oyun.kul, harf);
       else oyun.el.push({ harf, taze: false });
     });
-    // Altın kelime oyunu bitirmez. Atış kaldıysa devam edip etmemek oyuncunun kararı.
     if (altinMi && !oyun.atis) kulAsamasinaHazirla();
     kaydet();
 
@@ -831,8 +782,6 @@
     const kareler = [0, -7, 7, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` }));
     $("kelime").animate(kareler, 300);
   }
-
-  // ---------- Bölüm sonu ----------
 
   function kulAsamasinaHazirla() {
     oyun.asama = "kul";
@@ -893,7 +842,7 @@
           d: eski.d,
           y: Math.max(eski.y, yildiz),
           p: Math.max(eski.p, toplamPuan()),
-          g: eski.g || buldu(), // bölümü altın kelime geçirir
+          g: eski.g || buldu(),
         });
       }
     } else return;
@@ -918,8 +867,6 @@
     setTimeout(() => ($("paylas").textContent = "Sonucu kopyala"), 1800);
   }
 
-  // ---------- Girdi ----------
-
   function harfSil() {
     if (mesgul || !secili.length) return;
     secili.pop();
@@ -938,7 +885,6 @@
   function nisanOlaylari() {
     const { tuval } = Sahne;
     let basili = false;
-    // iPhone nişan alırken sayfayı kaydırmasın, Kitaplar uygulaması da sayfa çevirmesin.
     for (const tur of ["touchstart", "touchmove"]) {
       tuval.addEventListener(tur, (olay) => olay.preventDefault(), { passive: false });
     }
@@ -949,7 +895,6 @@
       try {
         tuval.setPointerCapture(olay.pointerId);
       } catch {
-        // Yakalama olmasa da nişan çalışır.
       }
       nisanAl(olay);
     };
@@ -1027,11 +972,9 @@
       const acikOlan = oyun.gun ? kaydiDogrula(oku("koz:oyun")) : oyun;
       const yarida = bolum === acikOlan?.bolum && acikOlan.asama !== "son" && acikOlan.deneme > 0;
       if (yarida && oyun.gun) {
-        // Günün oyunundan yarım kalan bölüme kaldığı yerden dön.
         $("bolumListesi").close();
         return bolumeDon();
       }
-      // Yarım kalan bölüm yanlış dokunuşla silinmesin: ikinci dokunuş gerekir.
       if (yarida && !dugme.dataset.onay) {
         dugme.dataset.onay = "1";
         dugme.textContent = "Baştan?";
@@ -1042,7 +985,6 @@
     };
     for (const dugme of document.querySelectorAll(".kapat")) dugme.onclick = () => dugme.closest("dialog").close();
 
-    // Fareyle basılan düğme seçili kalmasın, yoksa sonraki Enter yine o düğmeye basar.
     addEventListener("click", ({ detail }) => detail > 0 && document.activeElement?.blur());
 
     addEventListener("keydown", (olay) => {
@@ -1067,13 +1009,11 @@
         const uygun = eldekiHarfler()
           .map((h, i) => ({ ...h, i }))
           .filter((h) => h.harf === harf && !secili.includes(h.i));
-        // Önce ek atış kazandıran yeni harfi seç
         const secim = uygun.find((h) => h.taze) || uygun[0];
         if (secim) harfSec(secim.i);
       }
     });
 
-    // Oyun başka sekmede de açıksa ikisi aynı kalsın.
     addEventListener("storage", ({ key }) => {
       const kayit = key === (oyun.gun ? "koz:gun" : "koz:oyun") && !mesgul && kaydiDogrula(oku(key));
       if (!kayit) return;
@@ -1085,8 +1025,6 @@
       ipucuGoster();
     });
   }
-
-  // ---------- Başlangıç ----------
 
   for (const ornek of document.querySelectorAll(".mini")) {
     const renkler = ornek.dataset.renk.split(" ");
