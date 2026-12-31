@@ -18,6 +18,7 @@
   };
 
   const { oku, yaz } = Kayit;
+  const SITE = "https://matan37.github.io/koz/";
 
   const ilerlemeOku = (bolum) => ilerlemeTemizle(oku("koz:ilerleme")?.[bolum]);
   function ilerlemeYaz(bolum, kayit) {
@@ -29,35 +30,41 @@
     return kayit && Number.isInteger(kayit.seri) ? kayit : undefined;
   };
   const paraOku = () => paraTemizle(oku("koz:para"));
+  const rozetleriOku = () => rozetTemizle(oku("koz:rozetler"));
   const ipucularOku = () => {
     const kayit = oku("koz:ipucular");
     return kayit && typeof kayit === "object" ? kayit : {};
   };
   const bugun = () => gunNumarasi(new Date());
-  const bolumAcik = (bolum) => bolum === 1 || ilerlemeOku(bolum - 1).g;
+  const bolumAcik = (bolum) => bolum === 1 || ilerlemeOku(bolum - 1).g || ilerlemeOku(bolum).d > 0;
 
   let oyun;
   let toplar = [];
   let secili = [];
+  let jokerHarfi = {};
   let mesgul = false;
   let aci = Math.PI / 2;
   let nisanAliyor = false;
 
   const altinBul = ({ bolum, gun }) =>
     gun ? GUNUN_KELIMELERI[gununSirasi(gun, GUNUN_KELIMELERI.length)] : ALTIN_KELIMELER[bolum - 1];
-  const toplariKur = (o) => (o.gun ? gunlukKur(o.gun, altinBul(o)) : bolumKur(o.bolum, altinBul(o)));
+  const toplariKur = (o) => (o.gun ? gunlukKur(o.gun, altinBul(o)) : bolumKur(o.bolum, altinBul(o), o.ozel));
 
   function yeniOyun({ bolum = null, gun = null }) {
     const altin = altinBul({ bolum, gun });
+    const ozel = !gun;
     return {
       bolum,
       gun,
-      kalanToplar: toplariKur({ bolum, gun }).map((top) => top.id),
+      ozel,
+      kalanToplar: toplariKur({ bolum, gun, ozel }).map((top) => top.id),
       el: [],
       kul: [],
       kelimeler: [],
       atis: baslangicAtisi(altin.length),
       altinAtisi: 0,
+      combo: 0,
+      comboPuani: 0,
       puan: 0,
       asama: "av",
       kulKelimesi: "",
@@ -79,7 +86,7 @@
   const eldekiHarfler = () => (oyun.asama === "kul" ? oyun.kul.map((harf) => ({ harf, taze: true })) : oyun.el);
   const seciliHarfler = () => {
     const harfler = eldekiHarfler();
-    return secili.map((i) => harfler[i]);
+    return secili.map((i) => (harfler[i].harf === JOKER ? { ...harfler[i], harf: jokerHarfi[i] } : harfler[i]));
   };
   function dokum() {
     const kalan = new Set(oyun.kalanToplar);
@@ -87,6 +94,7 @@
       toplanan: toplariKur(oyun)
         .filter((top) => !kalan.has(top.id))
         .map((top) => top.harf),
+      comboPuani: oyun.comboPuani,
       kelimeler: oyun.kelimeler,
       altin: altin(),
       atis: oyun.atis,
@@ -143,7 +151,7 @@
     if (!k) return null;
     const gunlukMu = k.gun !== undefined && k.gun !== null;
     if (gunlukMu ? !sayiMi(k.gun, 100000) || k.gun < 1 : !sayiMi(k.bolum, BOLUM_SAYISI) || k.bolum < 1) return null;
-    const kimlik = { bolum: gunlukMu ? null : k.bolum, gun: gunlukMu ? k.gun : null };
+    const kimlik = { bolum: gunlukMu ? null : k.bolum, gun: gunlukMu ? k.gun : null, ozel: !gunlukMu && k.ozel === true };
     if (![k.kalanToplar, k.el, k.kul, k.kelimeler].every(Array.isArray)) return null;
     const topSayisi = toplariKur(kimlik).length;
     const tamam =
@@ -151,7 +159,7 @@
       k.el.length <= EL_SINIRI &&
       k.el.every((h) => h && harfMi(h.harf) && typeof h.taze === "boolean") &&
       k.kul.length <= KUL_SINIRI &&
-      k.kul.every(harfMi) &&
+      k.kul.every((harf) => harfMi(harf) && harf !== JOKER) &&
       k.kelimeler.every((kelime) => typeof kelime === "string" && SOZLUK.has(kelime)) &&
       sayiMi(k.atis, 200) &&
       sayiMi(k.puan, 100000) &&
@@ -166,6 +174,8 @@
       kelimeler: k.kelimeler,
       atis: k.atis,
       altinAtisi: sayiMi(k.altinAtisi, 200) ? k.altinAtisi : k.atis,
+      combo: sayiMi(k.combo, 200) ? k.combo : 0,
+      comboPuani: sayiMi(k.comboPuani, 10000) ? k.comboPuani : 0,
       puan: k.puan,
       asama: k.asama,
       kulKelimesi: kulTamam ? k.kulKelimesi : "",
@@ -225,7 +235,7 @@
   };
 
   async function koduKopyala() {
-    const kod = kayitKoduYap(oku("koz:ilerleme"), seriOku(), paraOku(), BOLUM_SAYISI);
+    const kod = kayitKoduYap(oku("koz:ilerleme"), seriOku(), paraOku(), rozetleriOku(), BOLUM_SAYISI);
     $("kod").value = kod;
     try {
       await navigator.clipboard.writeText(kod);
@@ -246,6 +256,9 @@
     yaz("koz:para", paraBirlestir(paraOku(), gelen.para));
     const seri = seriBirlestir(seriOku(), gelen.seri);
     if (seri) yaz("koz:seri", seri);
+    yaz("koz:rozetler", rozetBirlestir(rozetleriOku(), gelen.rozetler));
+    ogreticiyiYaz("bitti");
+    eskiRozetleriVer();
     if (!oyun.gun && (!oyun.deneme || oyun.asama === "son")) oyunuAc(yeniOyun({ bolum: siradakiBolum() }));
     else kaydet();
     $("kod").value = "";
@@ -258,10 +271,13 @@
   function ipucuGoster(metin = ipucuMetni(), gecici = false) {
     clearTimeout(ipucuZamani);
     $("ipucu").textContent = metin;
+    $("ipucu").className = ogreticiMetni() ? "ogretici" : "";
     if (gecici) ipucuZamani = setTimeout(() => ipucuGoster(), 2600);
   }
 
   function ipucuMetni() {
+    const ders = ogreticiMetni();
+    if (ders) return ders;
     if (oyun.asama === "kul") {
       if (oyun.hediye) return "Külünden kelime çıkmıyordu, sana K, Ü, L hediye. Son bir kelime kur.";
       return "Son iş: küldeki harflerden en puanlı kelimeyi kur, sonra Bitir.";
@@ -284,9 +300,13 @@
     if (sureli() && !oyun.deneme) {
       return `Süreli bölüm: atışlar için ${oyun.sure / 60} dakikan var. Süre ilk atışınla başlar.`;
     }
+    const rakip = meydan();
+    if (rakip && !oyun.el.length && !oyun.kelimeler.length) return `Arkadaşın burada ${rakip.puan} puan yaptı. Geç bakalım!`;
     if (oyun.kelimeler.length) return "Sarı ve yeşiller altın kelimede var, elinde kaldı. Onlarla yeni kelimeler yaz!";
     if (!oyun.el.length && oyun.gun) return "Günün oyunu: herkese aynı toplar, tek hak. Nişan al, bırak!";
     if (!oyun.el.length && hediyeHarfSayisi()) return "Hediye: altın kelimenin başı yukarıda açıldı. Bu sefer olacak!";
+    if (!oyun.el.length && toplar.some((top) => top.bomba)) return "Fitilli top bomba: vurursan komşularını da düşürür.";
+    if (!oyun.el.length && toplar.some((top) => top.harf === JOKER)) return "Yıldızlı topu vur: joker, istediğin harfin yerine geçer.";
     if (!oyun.el.length) return "Sürükleyip nişan al, bırakınca ateş eder. Halkalı toplar altın kelimeden.";
     if (oyun.el.length < 4) return "Harf eline düştü. Birkaç tane daha topla.";
     return "Şimdi alttaki harflere dokunup kelime kur, Onayla.";
@@ -309,6 +329,8 @@
     const bilgi = harfBilgisi();
     skoruYaz(toplamPuan());
     sureyiCiz();
+    $("combo").hidden = oyun.combo < 2 || oyun.asama !== "av";
+    $("combo").textContent = `Combo ×${comboCarpani(oyun.combo)}`;
     $("jeton").textContent = bakiye(paraOku());
     sesDurumunuGuncelle();
     $("bolumSec").textContent = oyun.gun ? "Günlük" : `Bölüm ${oyun.bolum}`;
@@ -320,6 +342,7 @@
     eliCiz(bilgi);
     if (oyun.asama === "son") sonucuCiz();
     sahneyiCiz(bilgi);
+    if (!mesgul && ogreticiMetni()) ipucuGoster();
   }
 
   let gorunenPuan = 0;
@@ -328,13 +351,14 @@
   function skoruYaz(yeni) {
     cancelAnimationFrame(skorIstegi);
     const eski = gorunenPuan;
+    const rakip = meydan();
     const yazdir = (puan) => {
       gorunenPuan = puan;
-      $("skor").innerHTML = `<b>${puan} puan</b><small>hedef ${hedef()}</small>`;
+      $("skor").innerHTML = `<b>${puan} puan</b><small>${rakip ? `rakip ${rakip.puan}` : `hedef ${hedef()}`}</small>`;
     };
     const ayniOyun = gorunenOyun === oyun;
     gorunenOyun = oyun;
-    $("skor").setAttribute("aria-label", `${yeni} puan, hedef ${hedef()}. Kelimelerini görmek için dokun.`);
+    $("skor").setAttribute("aria-label", `${yeni} puan, hedef ${hedef()}${rakip ? `, arkadaşının puanı ${rakip.puan}` : ""}. Kelimelerini görmek için dokun.`);
     if (sakin || document.hidden || yeni <= eski || !ayniOyun) return yazdir(yeni);
     const basla = performance.now();
     const adim = (simdi) => {
@@ -368,6 +392,7 @@
 
   function sahneyiCiz(bilgi = harfBilgisi()) {
     const atabilir = oyun.asama === "av" && oyun.atis > 0 && !mesgul;
+    $("parmak").hidden = !(atabilir && ogreticiAdimi() === 1 && !nisanAliyor);
     Sahne.ciz({
       ...bilgi,
       toplar,
@@ -422,16 +447,19 @@
           .map((k) => `<span class="${k === altin() ? "altinKelime" : ""}">${buyuk(k)} <b>${kelimeKazanci(k)}</b></span>`)
           .join("")
       : "<i>Yazdığın kelimeler burada birikir.</i>";
-    $("kelime").innerHTML = secili
-      .map((i, sira) => `<button data-sira="${sira}">${buyuk(harfler[i].harf)}</button>`)
+    $("kelime").innerHTML = seciliHarfler()
+      .map(({ harf }, sira) => `<button data-sira="${sira}">${buyuk(harf)}</button>`)
       .join("");
+    const parlayan = ogreticiHarfi();
+    $("onayla").classList.toggle("parla", parlayan === "onayla");
     $("el").innerHTML = harfler
       .map(({ harf }, i) => {
-        let renk = UNLULER.includes(harf) ? "unlu" : "";
+        const joker = harf === JOKER;
+        let renk = joker ? "joker" : UNLULER.includes(harf) ? "unlu" : "";
         if (oyun.asama === "kul") renk = "kul-harfi";
         else if (bilinenler.has(harf)) renk = "bilinen";
         const alindi = secili.includes(i);
-        return `<button data-sira="${i}" class="${renk} ${alindi ? "secili" : ""}" ${alindi ? 'disabled="disabled"' : ""}>${buyuk(harf)}<small>${HARF_PUANI[harf]}</small></button>`;
+        return `<button data-sira="${i}" class="${renk} ${alindi ? "secili" : ""} ${i === parlayan ? "parla" : ""}" ${joker ? 'aria-label="Joker"' : ""} ${alindi ? 'disabled="disabled"' : ""}>${joker ? "★" : `${buyuk(harf)}<small>${HARF_PUANI[harf]}</small>`}</button>`;
       })
       .join("");
     $("deger").textContent = degerMetni();
@@ -446,11 +474,12 @@
     $("puanlarHedef").textContent = eksik > 0 ? `Hedef ${hedef()}, ${eksik} puan kaldı. Geçersen ${hedefJetonu(hedef(), hedef(), enIyiPuan())} jeton kazanırsın.` : `Hedef ${hedef()}, geçtin!`;
     const satirlar = [
       ["Topladığın harfler", d.harf],
+      ["Combo", d.combo],
       [`Kelimeler (${oyun.kelimeler.length})`, d.kelime],
       ["Altın kelime ödülü", d.altin],
       ["Kalan atış ödülü", d.kalanAtis],
       [`Kül kelimesi${oyun.kulKelimesi ? ` (${buyuk(oyun.kulKelimesi)})` : ""}`, d.kul],
-    ].filter(([, puan], i) => puan || i < 2);
+    ].filter(([ad, puan]) => puan || /^(Topladığın|Kelimeler)/.test(ad));
     $("dokum").innerHTML = satirlar.map(([ad, puan]) => `<div><dt>${ad}</dt><dd>${puan}</dd></div>`).join("");
     $("kelimeListesi").innerHTML = oyun.kelimeler.length
       ? oyun.kelimeler
@@ -489,6 +518,9 @@
     $("puan").textContent = `${toplamPuan()} puan`;
     $("kazanc").hidden = !oyun.kazanc;
     $("kazanc").textContent = `Hedefi geçtin: +${oyun.kazanc} jeton. Toplam ${bakiye(paraOku())} jetonun var.`;
+    const rakip = meydan();
+    $("meydanSonucu").hidden = !rakip;
+    if (rakip) $("meydanSonucu").textContent = meydanSonucu(rakip);
     $("yildiz").innerHTML = yildizDurumu()
       .map((alindi, i) => `<li class="${alindi ? "var" : ""}">${YILDIZ} ${metinler[i]}</li>`)
       .join("");
@@ -505,12 +537,16 @@
     }
     const gecildi = ilerlemeOku(oyun.bolum).g;
     const sonuncu = oyun.bolum >= BOLUM_SAYISI;
-    $("sonraki").hidden = !gecildi;
+    const linkle = linkleGeldi();
+    $("sonraki").hidden = !gecildi && !linkle;
     $("tekrar").className = gecildi ? "" : "ana";
-    $("sonraki").disabled = sonuncu;
-    $("sonraki").style.opacity = sonuncu ? 0.4 : 1;
-    $("sonraki").textContent = sonuncu ? "Son bölüm" : "Sonraki bölüm";
+    $("sonraki").disabled = sonuncu && !linkle;
+    $("sonraki").style.opacity = $("sonraki").disabled ? 0.4 : 1;
+    if (linkle) $("sonraki").textContent = `${siradakiBolum()}. bölümü oyna`;
+    else $("sonraki").textContent = sonuncu ? "Son bölüm" : "Sonraki bölüm";
   }
+
+  const linkleGeldi = () => !oyun.gun && oyun.bolum > 1 && !ilerlemeOku(oyun.bolum - 1).g;
 
   function enPuanliKulKelimesi() {
     let enIyi = "";
@@ -532,6 +568,7 @@
 
   function bolumleriCiz() {
     $("gunlukDurum").textContent = gunlukDurumMetni();
+    $("rozetSayisi").textContent = `${rozetleriOku().length}/${ROZETLER.length}`;
     $("kodDurum").textContent = KAYIT_YERI[Kayit.nerede()];
     $("bolumler").innerHTML = ALTIN_KELIMELER.map((_, i) => {
       const bolum = i + 1;
@@ -587,6 +624,150 @@
       Ses.sonAtis();
       ipucuGoster(`Son ${SURE_UYARISI} saniye!`, true);
     }
+  }
+
+  const ogreticiAdimi = () => oku("koz:ogretici");
+  const ogreticiyiYaz = (adim) => yaz("koz:ogretici", adim);
+
+  function onerilenKelime() {
+    if (ogreticiAdimi() !== 2 || oyun.asama !== "av") return "";
+    const harfler = oyun.el.map(({ harf }) => harf);
+    let oneri = "";
+    for (const kelime of YAYGIN) {
+      if (kelime.length <= oneri.length || kelime.length < EN_KISA_KELIME || kelime.length > 5) continue;
+      if (kelime !== altin() && kurulabilir(kelime, harfler)) oneri = kelime;
+    }
+    return oneri;
+  }
+
+  function ogreticiHarfi() {
+    const oneri = onerilenKelime();
+    const yazilan = seciliHarfler()
+      .map(({ harf }) => harf)
+      .join("");
+    if (!oneri || !oneri.startsWith(yazilan)) return null;
+    if (oneri === yazilan) return "onayla";
+    return oyun.el.findIndex(({ harf }, i) => harf === oneri[yazilan.length] && !secili.includes(i));
+  }
+
+  function ogreticiMetni() {
+    if (oyun.asama !== "av") return null;
+    const adim = ogreticiAdimi();
+    if (adim === 1) return "Parmağını sürükleyip nişan al, bırakınca ateş eder. Hadi bir harf vur!";
+    if (adim === 2) {
+      const oneri = onerilenKelime();
+      if (oneri && ogreticiHarfi() === "onayla") return `${buyuk(oneri)} hazır. Şimdi Onayla'ya bas!`;
+      if (oneri) return `Elindekilerle ${buyuk(oneri)} yazabilirsin. Parlayan harflere sırayla dokun.`;
+      if (oyun.atis) return "Harf eline düştü. Altın halkalı toplar gizli kelimenin harfleri, onları kovala!";
+    }
+    if (adim === 3 && oyun.atis && !buldu()) return "Hepsi bu! Yeni harfler vur, renkleri izle, altın kelimeyi bul.";
+    return null;
+  }
+
+  function renkleriAnlat(kelime, renkler) {
+    ogreticiyiYaz(3);
+    $("renkOrnek").innerHTML = [...kelime].map((harf, i) => `<b class="${renkler[i]}">${buyuk(harf)}</b>`).join("");
+    const harfler = (renk) => [...new Set([...kelime].filter((_, i) => renkler[i] === renk))].map(buyuk).join(", ");
+    const satirlar = [
+      ["yesil", "Yeşil", "altın kelimede var, yeri de doğru."],
+      ["sari", "Sarı", "altın kelimede var ama yeri başka."],
+      ["gri", "Gri", "altın kelimede yok, küle gitti."],
+    ];
+    $("renkAnlami").innerHTML = satirlar
+      .map(([renk, ad, anlam]) => `<li><b class="${renk}">${ad}</b> ${harfler(renk) ? `${harfler(renk)}: ` : ""}${anlam}</li>`)
+      .join("");
+    $("renkDersi").showModal();
+  }
+
+  let rozetZamani;
+  function rozetKontrol(durum) {
+    const yeni = yeniRozetler(durum, rozetleriOku());
+    if (!yeni.length) return;
+    const jeton = yeni.reduce((t, rozet) => t + rozet.jeton, 0);
+    yaz("koz:rozetler", rozetBirlestir(rozetleriOku(), yeni.map(({ id }) => id)));
+    const para = paraOku();
+    yaz("koz:para", paraTemizle({ ...para, k: para.k + jeton }));
+    $("jeton").textContent = bakiye(paraOku());
+    $("rozetBildirimi").innerHTML =
+      `${YILDIZ}<span><b>${yeni.length > 1 ? `${yeni.length} yeni rozet` : `Yeni rozet: ${yeni[0].ad}`}</b>` +
+      `<small>${yeni.length > 1 ? yeni.map(({ ad }) => ad).join(", ") : yeni[0].nasil} · +${jeton} jeton</small></span>`;
+    $("rozetBildirimi").classList.add("acik");
+    Ses.ekAtis();
+    clearTimeout(rozetZamani);
+    rozetZamani = setTimeout(() => $("rozetBildirimi").classList.remove("acik"), 4000);
+  }
+  const eskiRozetleriVer = () => rozetKontrol(gecmisDurum(oku("koz:ilerleme"), seriOku()));
+
+  function rozetleriCiz() {
+    const alinan = rozetleriOku();
+    $("rozetListesi").innerHTML = ROZETLER.map(
+      ({ id, ad, nasil, jeton }) =>
+        `<li class="${alinan.includes(id) ? "var" : ""}">${YILDIZ}<span><b>${ad}</b><small>${nasil}</small></span>` +
+        `<strong>${alinan.includes(id) ? "Alındı" : `+${jeton}`}</strong></li>`,
+    ).join("");
+  }
+
+  function meydan() {
+    const m = oku("koz:meydan");
+    if (!m || typeof m !== "object" || !tamSayi(m.puan)) return null;
+    if ((m.bolum || null) !== oyun.bolum || (m.gun || null) !== oyun.gun) return null;
+    return m.gecildi && oyun.asama !== "son" ? null : m;
+  }
+
+  function meydanSonucu({ puan }) {
+    const fark = toplamPuan() - puan;
+    if (fark > 0) return `Arkadaşını ${fark} puanla geçtin! O ${puan} yapmıştı.`;
+    if (!fark) return `Arkadaşınla berabere kaldın: ${puan}.`;
+    return `Arkadaşın ${puan} yapmıştı, ${-fark} puan kaldı.`;
+  }
+
+  async function meydanOku() {
+    const puan = toplamPuan();
+    const yildiz = yildizDurumu().filter(Boolean).length;
+    const yer = oyun.gun ? "KÖZ'de günün oyununda" : `KÖZ'ün ${oyun.bolum}. bölümünde`;
+    const link = puan ? `${SITE}?meydan=${meydanYaz({ ...oyun, puan })}` : SITE;
+    const metin = `${yer} ${puan} puan yaptım ${"★".repeat(yildiz)}${"☆".repeat(3 - yildiz)} Geç bakalım!\n${link}`;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try {
+        return await navigator.share({ text: metin });
+      } catch (hata) {
+        if (hata.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(metin);
+      $("paylas").textContent = "Link kopyalandı";
+    } catch {
+      $("paylas").textContent = "Kopyalanamadı";
+    }
+    setTimeout(() => ($("paylas").textContent = "Meydan oku"), 1800);
+  }
+
+  function meydanLinkiniAc() {
+    const gelen = meydanCoz(new URLSearchParams(location.search).get("meydan"), BOLUM_SAYISI);
+    if (!gelen) return;
+    try {
+      history.replaceState(null, "", location.pathname);
+    } catch {
+    }
+    if (gelen.gun && gelen.gun !== bugun()) {
+      return ipucuGoster("Bu meydan okuma başka bir günün oyunuydu. Bugünkünü Bölüm düğmesinden aç!", true);
+    }
+    const acik = kaydiDogrula(oku("koz:oyun"));
+    const yarim = acik && !acik.gun && acik.deneme > 0 && acik.asama !== "son" ? acik : null;
+    $("meydanMetni").textContent =
+      `${gelen.gun ? "Günün oyununda" : `${gelen.bolum}. bölümde`} ${gelen.puan} puan yaptı. Toplar aynı, sıra sende!`;
+    const silinir = yarim && gelen.bolum && yarim.bolum !== gelen.bolum;
+    $("meydanUyari").hidden = !silinir;
+    if (silinir) $("meydanUyari").textContent = `Kabul edersen yarım kalan ${yarim.bolum}. bölümün baştan başlar.`;
+    $("meydanKabul").onclick = () => {
+      $("meydan").close();
+      yaz("koz:meydan", gelen);
+      if (gelen.gun) return gunluguAc();
+      if (yarim?.bolum === gelen.bolum) return bolumeDon();
+      oyunuAc(yeniOyun({ bolum: gelen.bolum }));
+    };
+    $("meydan").showModal();
   }
 
   const enIyiPuan = () => (oyun.gun ? 0 : ilerlemeOku(oyun.bolum).p);
@@ -659,16 +840,30 @@
     if (mesgul || oyun.asama !== "av") return;
     if (!oyun.atis) return ipucuGoster();
     const yol = atisYolu(toplar, aci);
-    if (!yol.hedef) return ipucuGoster("Orada harf yok. Atışın gitmedi.", true);
+    if (!yol.hedef) {
+      const comboVardi = oyun.combo > 1;
+      if (oyun.combo) {
+        oyun.combo = 0;
+        kaydet();
+        ciz();
+      }
+      return ipucuGoster(`Orada harf yok. ${comboVardi ? "Combo sıfırlandı ama atışın" : "Atışın"} gitmedi.`, true);
+    }
 
     mesgul = true;
     const eskiToplar = toplar;
-    const kalan = toplar.filter((top) => top !== yol.hedef);
-    const kopan = kopanToplar(kalan);
-    const gelen = [yol.hedef, ...kopan];
+    const gelen = dusenToplar(toplar, yol.hedef);
+    const kopan = gelen.slice(1);
     const eskiKul = oyun.kul.length;
     denemeyiBaslat();
-    const yeniToplar = kalan.filter((top) => !kopan.includes(top));
+    const yeniToplar = toplar.filter((top) => !gelen.includes(top));
+    const harfPuani = harfPuanlari(gelen.map(({ harf }) => harf));
+    const eskiCombo = oyun.combo;
+    oyun.combo = isabetliMi(gelen, harfBilgisi().bilinenler) ? oyun.combo + 1 : 0;
+    const carpan = comboCarpani(oyun.combo);
+    oyun.comboPuani += harfPuani * (carpan - 1);
+    if (ogreticiAdimi() === 1) ogreticiyiYaz(2);
+    else if (ogreticiAdimi() === 3) ogreticiyiYaz("bitti");
     oyun.kalanToplar = yeniToplar.map((top) => top.id);
     oyun.atis--;
     oyun.el.push(...gelen.map(({ harf }) => ({ harf, taze: true })));
@@ -697,6 +892,7 @@
       mesgul = false;
       ciz();
     }
+    rozetKontrol({ combo: oyun.combo, dusen: gelen.length, bomba: gelen.some((top) => top.bomba), puan: toplamPuan() });
     if (oyun.atis === 1 && !buldu()) Ses.sonAtis();
     if (elTasti)
       ipucuGoster(
@@ -706,9 +902,13 @@
         true,
       );
     else {
-      const kazanc = harfPuanlari(gelen.map(({ harf }) => harf));
-      if (kopan.length) ipucuGoster(`Zinciri kopardın: ${gelen.length} harf, +${kazanc} puan!`, true);
-      else ipucuGoster(`${buyuk(yol.hedef.harf)} aldın: +${kazanc} puan`, true);
+      const kazanc = harfPuani * carpan;
+      const combo = carpan > 1 ? `Combo ×${carpan}! ` : "";
+      if (yol.hedef.bomba) ipucuGoster(`${combo}Güm! ${gelen.length} harf, +${kazanc} puan!`, true);
+      else if (kopan.length) ipucuGoster(`${combo}Zinciri kopardın: ${gelen.length} harf, +${kazanc} puan!`, true);
+      else if (ogreticiMetni()) ipucuGoster();
+      else if (yol.hedef.harf === JOKER) ipucuGoster("Joker aldın! Dokun, istediğin harfi seç.", true);
+      else ipucuGoster(`${combo}${buyuk(yol.hedef.harf)} aldın: +${kazanc} puan${eskiCombo > 1 && !oyun.combo ? ". Combo bitti." : ""}`, true);
     }
   }
 
@@ -722,9 +922,18 @@
     aci = Math.max(0.12, Math.min(Math.PI - 0.12, yeniAci));
   }
 
-  function harfSec(sira) {
+  let jokerSirasi = -1;
+  function harfSec(sira, yerine) {
     if (mesgul || oyun.asama === "son" || secili.includes(sira) || secili.length >= EN_UZUN_KELIME) return;
-    if (!eldekiHarfler()[sira]) return;
+    const secilen = eldekiHarfler()[sira];
+    if (!secilen) return;
+    if (secilen.harf === JOKER) {
+      if (!yerine) {
+        jokerSirasi = sira;
+        return $("jokerSec").showModal();
+      }
+      jokerHarfi[sira] = yerine;
+    }
     secili.push(sira);
     Ses.harf(secili.length - 1);
     ciz();
@@ -750,7 +959,8 @@
     oyun.atis += ek;
     if (altinMi) oyun.altinAtisi = oyun.atis;
     oyun.kelimeler.push(kelime);
-    oyun.el = oyun.el.filter((harf) => !harfler.includes(harf));
+    const jokerli = secili.some((i) => oyun.el[i].harf === JOKER);
+    oyun.el = oyun.el.filter((_, i) => !secili.includes(i));
     harfler.forEach(({ harf }, i) => {
       if (renkler[i] === "gri") kuleAt(oyun.kul, harf);
       else oyun.el.push({ harf, taze: false });
@@ -773,8 +983,17 @@
 
     mesgul = false;
     secili = [];
+    if (ogreticiAdimi() === 2) renkleriAnlat(kelime, renkler);
+    else if (ogreticiAdimi() === 3) ogreticiyiYaz("bitti");
     ciz();
     ipucuGoster();
+    rozetKontrol({
+      altin: altinMi,
+      uzunluk: kelime.length,
+      joker: jokerli,
+      kelimeSayisi: oyun.kelimeler.length,
+      puan: toplamPuan(),
+    });
   }
 
   function kelimeyiSars() {
@@ -845,26 +1064,15 @@
           g: eski.g || buldu(),
         });
       }
+      const rakip = meydan();
+      const gecti = Boolean(rakip) && toplamPuan() > rakip.puan;
+      if (gecti) yaz("koz:meydan", { ...rakip, gecildi: true });
+      rozetKontrol({ ...gecmisDurum(oku("koz:ilerleme"), seriOku()), puan: toplamPuan(), meydan: gecti });
     } else return;
     secili = [];
     kaydet();
     ciz();
     ipucuGoster();
-  }
-
-  async function sonucuKopyala() {
-    const yildiz = yildizDurumu().filter(Boolean).length;
-    const satirlar = [
-      `KÖZ, ${oyun.gun ? `gün #${oyun.gun}` : `bölüm ${oyun.bolum}`}: ${toplamPuan()} puan ${"★".repeat(yildiz)}${"☆".repeat(3 - yildiz)}${oyun.gun ? "" : ` (${oyun.deneme || 1}. deneme)`}`,
-      `${buldu() ? "Altın kelimeyi buldum." : "Altın kelime kaçtı."} Seninki kaç?`,
-    ];
-    try {
-      await navigator.clipboard.writeText(satirlar.join("\n"));
-      $("paylas").textContent = "Kopyalandı";
-    } catch {
-      $("paylas").textContent = "Kopyalanamadı";
-    }
-    setTimeout(() => ($("paylas").textContent = "Sonucu kopyala"), 1800);
   }
 
   function harfSil() {
@@ -935,8 +1143,8 @@
     $("onayla").onclick = kelimeyiOnayla;
     $("bitir").onclick = bitir;
     $("tekrar").onclick = () => oyunuAc(yeniOyun({ bolum: oyun.bolum }));
-    $("sonraki").onclick = () => (oyun.gun ? bolumeDon() : oyunuAc(yeniOyun({ bolum: oyun.bolum + 1 })));
-    $("paylas").onclick = sonucuKopyala;
+    $("sonraki").onclick = () => (oyun.gun ? bolumeDon() : oyunuAc(yeniOyun({ bolum: linkleGeldi() ? siradakiBolum() : oyun.bolum + 1 })));
+    $("paylas").onclick = meydanOku;
     sesDugmesiniCiz();
     $("ses").onclick = () => {
       Ses.modDegistir();
@@ -954,6 +1162,24 @@
       if (dugme) satinAl(dugme.dataset.urun);
     };
     $("yardim").onclick = () => $("kural").showModal();
+    $("dersiAc").onclick = () => {
+      ogreticiyiYaz(oyun.el.length ? 2 : 1);
+      $("kural").close();
+      ciz();
+      ipucuGoster();
+    };
+    $("rozetlerAc").onclick = () => {
+      rozetleriCiz();
+      $("bolumListesi").close();
+      $("rozetler").showModal();
+    };
+    $("jokerHarfleri").innerHTML = [...ALFABE].map((harf) => `<button data-harf="${harf}">${buyuk(harf)}</button>`).join("");
+    $("jokerHarfleri").onclick = ({ target }) => {
+      const { harf } = target.closest("button")?.dataset || {};
+      if (!harf) return;
+      $("jokerSec").close();
+      harfSec(jokerSirasi, harf);
+    };
     $("bolumSec").onclick = () => {
       if (mesgul) return;
       bolumleriCiz();
@@ -983,7 +1209,7 @@
       $("bolumListesi").close();
       oyunuAc(yeniOyun({ bolum }));
     };
-    for (const dugme of document.querySelectorAll(".kapat")) dugme.onclick = () => dugme.closest("dialog").close();
+    for (const dugme of document.querySelectorAll(".kapat, .vazgec")) dugme.onclick = () => dugme.closest("dialog").close();
 
     addEventListener("click", ({ detail }) => detail > 0 && document.activeElement?.blur());
 
@@ -1010,7 +1236,9 @@
           .map((h, i) => ({ ...h, i }))
           .filter((h) => h.harf === harf && !secili.includes(h.i));
         const secim = uygun.find((h) => h.taze) || uygun[0];
-        if (secim) harfSec(secim.i);
+        if (secim) return harfSec(secim.i);
+        const joker = eldekiHarfler().findIndex((h, i) => h.harf === JOKER && !secili.includes(i));
+        if (joker >= 0 && ALFABE.includes(harf)) harfSec(joker, harf);
       }
     });
 
@@ -1026,11 +1254,15 @@
     });
   }
 
-  for (const ornek of document.querySelectorAll(".mini")) {
+  for (const ornek of document.querySelectorAll(".mini[data-kelime]")) {
     const renkler = ornek.dataset.renk.split(" ");
     ornek.innerHTML = [...ornek.dataset.kelime].map((harf, i) => `<b class="${renkler[i]}">${harf}</b>`).join("");
   }
   if (!oku("koz:para")) yaz("koz:para", baslangicParasi(oku("koz:ilerleme")));
+  if (oku("koz:ogretici") === undefined) {
+    const oynamis = ["koz:ilerleme", "koz:seri", "koz:gun"].some((anahtar) => oku(anahtar));
+    ogreticiyiYaz(oynamis ? "bitti" : 1);
+  }
   olaylariBagla();
   setInterval(sureyiIslet, 250);
   const yarimGunluk = oku("koz:son") === "gun" && gunlukKaydi();
@@ -1044,4 +1276,20 @@
   boyutGozcusu.observe($("sahne"));
   boyutGozcusu.observe($("duvar"));
   document.fonts?.ready.then(() => Sahne.ciz());
+
+  const perdeKalkinca = (is) => {
+    const perde = $("perde");
+    const acik = () => !perde || perde.classList.contains("acik");
+    if (acik()) return is();
+    const gozcu = new MutationObserver(() => {
+      if (!acik()) return;
+      gozcu.disconnect();
+      is();
+    });
+    gozcu.observe(perde, { attributes: true });
+  };
+  perdeKalkinca(() => {
+    eskiRozetleriVer();
+    meydanLinkiniAc();
+  });
 })();
