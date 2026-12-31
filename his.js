@@ -1,4 +1,3 @@
-// Top vurulunca oyunun kısa bir an donması ve ekranın sarsılması bu dosyadan gelir.
 /* Game-Anything vuruş hissi: https://github.com/HKUDS/Game-Anything
 
 MIT License
@@ -23,8 +22,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-// A renderer owns this clock. Pass ordered contact times from the fixed-step loop.
-// Each actor loses only the time spent in its own stop intervals.
 window.createActionFeel = function createActionFeel() {
   const holds = new Map();
   let camera;
