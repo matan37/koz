@@ -1,5 +1,6 @@
 // Her bölümün hayvanı. Hepsi aynı iskeletten çizilir: gövde, kulak, yüz, göz, burun.
 // Çizim alanı 100 x 100 birimdir, hayvan (50, 100) noktasında oturur.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Hayvanlar = (() => {
   const KOYU = "#2b2326";
 
