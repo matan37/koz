@@ -1,14 +1,6 @@
-// Her bölümün hayvanı. Hepsi aynı iskeletten çizilir: gövde, kulak, yüz, göz, burun.
-// Çizim alanı 100 x 100 birimdir, hayvan (50, 100) noktasında oturur.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Hayvanlar = (() => {
   const KOYU = "#2b2326";
 
-  /**
-   * renk: post rengi, acik: karın ve ağız çevresi, kulak: kulak biçimi, ic: kulak içi rengi,
-   * burun: burun rengi, gaga: gaga rengi (varsa ağız yerine), yanak: yanak rengi,
-   * once / sonra: yüzden önce ve sonra çizilen özel parçalar (yele, boynuz, çizgi...).
-   */
   const TURLER = {
     kedi: {
       renk: "#f0a04b",
@@ -185,7 +177,7 @@ const Hayvanlar = (() => {
     },
   };
 
-  let g; // o an çizilen tuval
+  let g;
 
   function elips(x, y, rx, ry, renk, aci = 0) {
     g.beginPath();
@@ -204,7 +196,6 @@ const Hayvanlar = (() => {
     g.lineJoin = "round";
     g.stroke(new Path2D(yol));
   }
-  /** Aynı parçayı sola ve aynalayıp sağa çizer. */
   function ikiYana(ciz) {
     ciz();
     g.save();
@@ -423,7 +414,6 @@ const Hayvanlar = (() => {
     }
   }
 
-  /** Hayvanı (x, y) tabanında, verilen boyda çizer. */
   function ciz(tuval, ad, x, y, boy) {
     const t = TURLER[ad];
     g = tuval;
@@ -432,7 +422,6 @@ const Hayvanlar = (() => {
     g.scale(boy / 100, boy / 100);
     g.translate(-50, -100);
     for (const parca of t.once || []) PARCALAR[parca]();
-    // Gövde ve karın
     sekil("M22 100Q20 66 50 64Q80 66 78 100Z", t.govde || t.renk);
     if (!t.govde) sekil("M34 100Q34 76 50 75Q66 76 66 100Z", t.acik);
     ikiYana(() => elips(33, 97, 9, 5, t.govde || t.renk));
