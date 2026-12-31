@@ -1,4 +1,5 @@
 // KÖZ'ün sahnesi: toplar, nişan çizgisi, soba, hayvan ve animasyonlar. Sadece çizer, kural bilmez.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Sahne = (() => {
   const RENK = {
     demir: "#2c2629",
