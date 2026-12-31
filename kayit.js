@@ -1,4 +1,5 @@
 // Kaydın tutulduğu yer: oyuncunun tarayıcısı.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Kayit = (() => {
   const bellek = {}; // tarayıcı kayda izin vermezse oyun yine de çalışsın
 
