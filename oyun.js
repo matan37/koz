@@ -1,4 +1,5 @@
 // KÖZ'ün akışı: atış, kelime onayı, kül, yıldızlar ve kayıt. Kurallar mantik.js'te, çizim cizim.js'te.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 (() => {
   const $ = (id) => document.getElementById(id);
   const buyuk = (metin) => metin.toLocaleUpperCase("tr");
