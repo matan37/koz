@@ -1,33 +1,23 @@
-// Bölümlerdeki karakter ve eşyalar: bıyıklı amca, ağaçta kalan kedi, çay bardağı ve arkadaşları.
-// Her model S (sahne) ve M (yeri, dönüşü, boyu) alır. Tabanı (0, 0, 0) noktasıdır, yüzü +z yönüne bakar.
-// S: { k: opak ağ, f: tüylü ağ, c: saydam ağ, grup(pivot, t => dönüşüm), lamba(nokta, renk, uzaklık, titrek) }
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Modeller = (() => {
   const { T, isik } = Motor3D;
   const KOYU = "#241a18";
   const { sin, cos, abs, PI, hypot, floor, atan2 } = Math;
   const TAU = PI * 2;
   const iki = (ciz) => [-1, 1].forEach(ciz);
-  /** Modelin sahnedeki büyüklüğü. Tüy boyu dünya biriminde olduğu için bununla çarpılır. */
   const buyukluk = (M) => hypot(M.m[4], M.m[5], M.m[6]);
 
-  /** Saydam buhar perdesi. */
   function buhar(S, M, en, boy, guc = 0.8) {
     S.c.yuzey(8, 12, (u, v) => [(u - 0.5) * en, (1 - v) * boy, 0], { r: "#fff6ea", d: 31, p: guc, a: (u, v) => sin(PI * u) ** 2 * sin(PI * Math.min(1, v * 0.9 + 0.1)) ** 1.5 }, M, { cevrim: false });
   }
-  /** Toplamalı ışık konisi: tepede dar, aşağıda geniş. */
   function huzme(S, M, r0, r1, boy, renk, guc, g = 0) {
     S.c.torna(M, [[r1, 0], [(r0 + r1) / 2, boy / 2], [r0, boy]], { r: renk, d: 30, e: guc, g, a: (u, v) => (1 - v) ** 1.4 }, { seg: 36 });
   }
 
-  /** Verilen S'nin kopyası: çizilen her parça g hareket grubuna girer. */
   function gruplu(S, g) {
-    const MAL = { yuzey: 3, kure: 1, torna: 2, boru: 3, halka: 3, kutu: 4 }; // malzemenin kaçıncı girdi olduğu
+    const MAL = { yuzey: 3, kure: 1, torna: 2, boru: 3, halka: 3, kutu: 4 };
     const sar = (ag) => Object.fromEntries(Object.entries(MAL).map(([ad, n]) => [ad, (...p) => ag[ad](...p.map((x, i) => (i === n ? { ...x, g } : x)))]));
     return { ...S, k: sar(S.k), f: sar(S.f), c: sar(S.c) };
   }
-
-  // ---------- Bıyıklı amca ----------
 
   function amca(S, M, { sapka = "kasket", kol = "selam", yelek = "#5a3d2b", gomlek = "#e9e2d2", pantolon = "#3d4250", biyik = "#2a1c16", sac = "#4a3a32", atki = null, onluk = null } = {}) {
     const { k, f } = S;
@@ -37,7 +27,6 @@ const Modeller = (() => {
       k.boru(M, [[0.15 * y, 0.62, 0], [0.17 * y, 0.34, 0.02], [0.17 * y, 0.08, 0]], (t) => 0.135 - t * 0.02, { r: pantolon, p: 0.9, d: 8, s: 2 });
       k.kure(M.t(0.18 * y, 0.075, 0.07).s(0.115, 0.08, 0.19), { r: "#2b1d17", p: 0.3 }, { seg: 24 });
     });
-    // Göbekli gövde: önü açık yelek, içinde gömlek
     k.kure(
       M.t(0, 0.9, 0).s(0.41, 0.46, 0.35),
       { r: (x, y, z) => (onluk && z > 0.1 && abs(x) < 0.62 && y < 0.35 ? onluk : z > 0 && abs(x) < 0.2 + y * 0.22 ? gomlek : yelek), p: 0.85, d: 8, s: 1.5 },
@@ -45,7 +34,6 @@ const Modeller = (() => {
     );
     k.halka(M.t(0, 0.62, 0.005).s(1, 1, 0.87), 0.345, 0.032, { r: "#33221a", p: 0.45 });
     for (const y of [0.78, 0.92, 1.06]) k.kure(M.t(0, y, 0.352 - (y - 0.9) ** 2 * 0.9).s(0.022), { r: "#d8b25a", m: 1, p: 0.3 }, { seg: 10 });
-    // Kollar
     const kolCiz = (y, eller, g = 0) => {
       k.boru(M, [[0.3 * y, 1.16, 0], ...eller.map(([a, c, d]) => [a * y, c, d])], (t) => 0.105 - t * 0.032, { r: gomlek, p: 0.9, d: 8, s: 2, g });
       const [a, c, d] = eller[eller.length - 1];
@@ -65,7 +53,6 @@ const Modeller = (() => {
     amcaBasi(S, M, { sapka, biyik, sac, atki });
   }
 
-  /** Boyundan yukarısı. Baş M'nin 1,56 birim üstündedir. */
   function amcaBasi(S, M, { sapka = "kasket", biyik = "#2a1c16", sac = "#4a3a32", atki = null } = {}) {
     const { k, f } = S;
     const ten = "#e3a983";
@@ -82,7 +69,6 @@ const Modeller = (() => {
       k.kure(B.t(0.105 * y, 0.055, 0.235).s(0.056, 0.064, 0.04), { r: "#ffffff", p: 0.15 }, { seg: 18 });
       k.kure(B.t(0.1 * y, 0.05, 0.268).s(0.03, 0.035, 0.014), { r: "#2a1a12", p: 0.06 }, { seg: 14 });
       f.boru(B, [[0.04 * y, 0.135, 0.268], [0.11 * y, 0.165, 0.255], [0.19 * y, 0.13, 0.215]], (t) => 0.026 - 0.012 * t, { r: biyik, p: 0.9, k: 0.022 * b, s: 5 });
-      // Kıvrık palabıyık
       f.boru(
         B,
         [[0.0, -0.105, 0.3], [0.1 * y, -0.125, 0.292], [0.2 * y, -0.115, 0.235], [0.285 * y, -0.05, 0.17], [0.3 * y, 0.02, 0.15]],
@@ -112,9 +98,6 @@ const Modeller = (() => {
     }
   }
 
-  // ---------- Kedi ----------
-
-  /** Oturan tüylü kedi. korkmus: gözleri kocaman, ağzı açık. g: bütün gövdeyi oynatan hareket grubu. */
   function kedi(S, M, { renk = "#e8933c", serit = "#b9611f", acik = "#fff1e2", korkmus = false, g = 0 } = {}) {
     const { k, f } = S;
     const tuy = 0.045 * buyukluk(M);
@@ -145,8 +128,6 @@ const Modeller = (() => {
     f.boru(M, [[0.1, 0.1, -0.16], [0.32, 0.1, -0.18], [0.46, 0.26, -0.12], [0.42, 0.48, -0.08], [0.5, 0.6, -0.06]], (t) => 0.055 - t * 0.012, { ...post, g: kuyruk, r: (x, y) => (y > 0.52 ? acik : sin(y * 40) > 0.3 ? serit : renk) });
   }
 
-  // ---------- Ağaçlar ----------
-
   const yumru = (tohum) => (x, y, z) => 1 + 0.13 * sin(x * 5 + tohum) * sin(y * 6 + tohum * 2) + 0.09 * sin(z * 9 + x * 7 + tohum * 3) + 0.05 * sin(y * 17 + x * 13);
 
   function yaprakKumesi(S, M, r, renk, tohum = 0, tuylu = true) {
@@ -156,7 +137,6 @@ const Modeller = (() => {
   }
   const YAPRAK = { yaz: ["#8fc24a", "#5f9a35", "#3f7429"], guz: ["#f0a33c", "#d9702a", "#a84a20"], bahar: ["#ffd3e0", "#f49fbf", "#cf6f98"], gece: ["#6fae6a", "#3f8250", "#2a5f3f"] };
 
-  /** Dalında kedi mahsur kalmış ağaç. dalY: dalın yerden yüksekliği. */
   function agacKedi(S, M, { yaprak = "yaz", dalY = 0.95, kediRenk = {} } = {}) {
     const { k } = S;
     const kabuk = { r: "#7a5638", p: 0.95, d: 3, s: 0.8 };
@@ -192,9 +172,6 @@ const Modeller = (() => {
     }
   }
 
-  // ---------- Çay, semaver, kahve ----------
-
-  /** İnce belli bardak, tabağı, kaşığı ve şekerleriyle. */
   function cay(S, M) {
     const { k, c } = S;
     const CAM = [[0.0, 0.05], [0.15, 0.05], [0.195, 0.11], [0.19, 0.2], [0.145, 0.33], [0.142, 0.42], [0.175, 0.55], [0.2, 0.68]];
@@ -209,7 +186,6 @@ const Modeller = (() => {
     k.kutu(M.t(-0.27, 0.09, 0.13).ry(0.4).rz(0.1), 0.085, 0.07, 0.085, { r: "#ffffff", p: 0.7, d: 6, s: 4 }, 0.012);
     k.kutu(M.t(-0.3, 0.095, 0.0).ry(-0.3), 0.085, 0.07, 0.085, { r: "#ffffff", p: 0.7, d: 6, s: 4 }, 0.012);
     const ic = CAM.map(([r, y]) => [Math.max(0, r - 0.014), y + 0.008]);
-    // Tavşan kanı: aşağısı koyu, yüzeye yakın kızıl
     k.torna(M, [...ic.slice(0, 7), [0.0, 0.558]], { r: (x, y) => (y > 0.5 ? "#e0561a" : y > 0.3 ? "#c43a10" : "#a32408"), p: 0.08, e: 0.45 }, { seg: 48 });
     c.torna(M, CAM, { r: "#ffffff", p: 0.04, m: 0.05 }, { seg: 56 });
     k.halka(M.t(0, 0.682, 0), 0.199, 0.006, { r: "#e8c56a", m: 1, p: 0.2 }, { kat: 8 });
@@ -231,7 +207,6 @@ const Modeller = (() => {
     k.boru(M, [[0, 0.6, 0.42], [0, 0.6, 0.62], [0, 0.52, 0.67]], (t) => 0.042 - 0.012 * t, duz);
     k.boru(M, [[0, 0.6, 0.55], [0, 0.72, 0.55]], 0.016, duz);
     k.kure(M.t(0, 0.74, 0.55).s(0.07, 0.022, 0.03), { r: "#3a231a", p: 0.35 }, { seg: 14 });
-    // Tepedeki demlik
     const D = M.t(0, 1.27, 0);
     k.torna(D, [[0.0, 0.0], [0.17, 0.0], [0.25, 0.09], [0.25, 0.2], [0.15, 0.31], [0.0, 0.34]], { ...seramik, r: (x, y) => (y > 0.12 && y < 0.17 ? "#c8202c" : "#fbf7f0") }, { seg: 48 });
     k.kure(D.t(0, 0.37, 0).s(0.035), { r: "#c8202c", p: 0.15 }, { seg: 14 });
@@ -254,8 +229,6 @@ const Modeller = (() => {
     buhar(S, F.t(0, 0.2, 0), 0.3, 0.6);
     buhar(S, C.t(0, 0.42, 0), 0.35, 0.6);
   }
-
-  // ---------- Simit ----------
 
   function simit(S, M, r = 0.2) {
     S.k.yuzey(
@@ -285,14 +258,11 @@ const Modeller = (() => {
       k.kure(W.s(0.05), altin, { seg: 14 });
       iki((z) => k.boru(M, [[0.72 * y, 0.96, 0.34 * z], [0.72 * y, 1.82, 0.34 * z]], 0.02, altin, { seg: 10, kat: 2 }));
     });
-    // Çizgili tente
     k.yuzey(48, 8, (u, v) => [(u - 0.5) * 1.8, 1.98 - 0.24 * v - 0.04 * abs(sin(u * PI * 8)) * v * v, -0.4 + 0.98 * v], { r: (x, y, z, u) => (floor(u * 8 + 0.001) % 2 ? "#fff6ea" : "#d8322a"), p: 0.8, d: 8, s: 2 }, M, { cevrim: false });
     c.kutu(M.t(0, 1.26, 0), 1.36, 0.56, 0.62, { r: "#e8f4ff", p: 0.04, m: 0.05 }, 0.02);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - (i % 2); j++) simit(S, M.t(-0.48 + i * 0.32, 1.035 + j * 0.1, 0.06 * (j % 2)).ry(j), 0.125);
     S.lamba(M.nokta(0, 1.7, 0.2), isik("#ffcf8a", 0.8), 3);
   }
-
-  // ---------- Bahçe, tarla, sahil ----------
 
   function karpuz(S, M) {
     const { k } = S;
@@ -302,7 +272,6 @@ const Modeller = (() => {
     };
     const dilim = (v) => (v > 0.95 ? "#3f7a34" : v > 0.88 ? "#eef2cf" : v > 0.82 ? "#f58a7a" : "#e3303a");
     k.kure(M.t(-0.38, 0.46, -0.2).rz(0.35).s(0.52, 0.47, 0.5), { r: kabuk, p: 0.22 }, { seg: 90 });
-    // Yarım karpuz: kesik yüzü oyuncuya bakar
     const Y = M.t(0.34, 0.4, 0.25).rx(1.05).ry(0.3);
     k.kure(Y.s(0.42), { r: kabuk, p: 0.22 }, { seg: 70, ust: 0.5 });
     k.yuzey(56, 16, (u, v) => [0.42 * Math.max(0.002, v) * cos(u * TAU), 0.012 * (1 - v), 0.42 * Math.max(0.002, v) * sin(u * TAU)], { r: (x, y, z, u, v) => dilim(v), p: 0.22, d: 4, s: 1 }, Y);
@@ -328,7 +297,6 @@ const Modeller = (() => {
       E,
     );
     k.kure(E.t(0, 2.27, 0).s(0.05), { r: "#e8432e", p: 0.4 }, { seg: 14 });
-    // Plaj topu ve havlu
     const TOP = ["#ffffff", "#e8432e", "#ffffff", "#2f86c9", "#ffffff", "#f2b233"];
     k.kure(M.t(0.72, 0.22, 0.55).rz(0.5).s(0.22), { r: (x, y, z) => TOP[floor((atan2(z, x) / TAU + 0.5) * 5.999)], p: 0.2 }, { seg: 60 });
     k.kutu(M.t(-0.35, 0.02, 0.45).ry(0.25), 0.7, 0.035, 1.25, { r: "#2f86c9", p: 0.95, d: 12, s: 0.7 }, 0.015);
@@ -350,7 +318,7 @@ const Modeller = (() => {
     k.boru(B, [[0.14, 0.33, 0], [0.2, 0.44, 0], [0.22, 0.5, 0]], (t) => 0.1 - 0.02 * t, beyaz);
     k.kure(B.t(0.22, 0.52, 0).s(0.09, 0.085, 0.08), beyaz, { seg: 24 });
     k.boru(B, [[0.28, 0.515, 0], [0.38, 0.505, 0], [0.42, 0.475, 0]], (t) => 0.028 - 0.02 * t, { r: "#f2a02e", p: 0.35 }, { seg: 10 });
-    simit(S, B.t(0.4, 0.42, 0).rx(1.4).s(0.55), 0.13); // simidi kapmış
+    simit(S, B.t(0.4, 0.42, 0).rx(1.4).s(0.55), 0.13);
   }
 
   function denizFeneri(S, M, yanik = true) {
@@ -386,7 +354,6 @@ const Modeller = (() => {
     for (let i = 0; i < 5; i++) k.boru(M.ry(i * 1.26), [[0.34, 0.06, 0], [0.02, 0.36, 0.04]], 0.05, { r: "#5a3a28", p: 0.95, d: 3, s: 2 }, { seg: 12, kat: 3 });
     const g = S.grup(M.nokta(0, 0.1, 0), (t) => T().s(1 + 0.07 * sin(t * 11), 1 + 0.14 * sin(t * 8.3) + 0.07 * sin(t * 17), 1));
     [["#ff5a14", 0.21, 0.72, 2.4, -0.1], ["#ff9a2a", 0.15, 0.54, 4, 0.04], ["#ffe08a", 0.09, 0.34, 6, 0.14]].forEach(([r, q, y, e, z]) => k.torna(M.t(0, 0.08, z), [[0.02, 0], [q, y * 0.22], [q * 0.72, y * 0.55], [q * 0.25, y * 0.85], [0.0, y]], { r, e, g }, { seg: 20 }));
-    // Üstünde asılı çaydanlık
     iki((y) => k.boru(M, [[0.62 * y, 0, 0], [0.6 * y, 1.3, 0]], 0.025, dal, { seg: 8, kat: 2 }));
     k.boru(M, [[-0.7, 1.27, 0], [0.7, 1.27, 0]], 0.022, dal, { seg: 8, kat: 2 });
     k.boru(M, [[0, 1.27, 0], [0, 1.1, 0]], 0.008, { r: "#2b2326", p: 0.5 }, { seg: 6, kat: 2 });
@@ -410,7 +377,6 @@ const Modeller = (() => {
     iki((y) => k.kure(B.t(0.1 * y, 0.07, 0.262).s(0.036), komur, { seg: 12 }));
     for (const y of [0.95, 1.1, 1.25]) k.kure(M.t(0, y, 0.39 - abs(y - 1.08) * 0.15).s(0.04), komur, { seg: 12 });
     k.torna(B.t(0, 0.0, 0.25).rx(PI / 2 + 0.1), [[0.05, 0.0], [0.042, 0.1], [0.024, 0.24], [0.002, 0.36]], { r: "#ee7a22", p: 0.6 }, { seg: 18 });
-    // Kardan adamın da bıyığı var
     iki((y) => f.boru(B, [[0, -0.09, 0.285], [0.1 * y, -0.115, 0.265], [0.19 * y, -0.08, 0.215], [0.24 * y, -0.01, 0.18]], (t) => 0.042 * (1 - t) + 0.007, { r: "#4a3626", p: 0.9, k: 0.03 * buyukluk(M), s: 5 }));
     k.halka(M.t(0, 1.38, 0.0).s(1, 1.15, 1), 0.25, 0.08, atki);
     k.kutu(M.t(0.17, 1.12, 0.385).rx(-0.05).rz(0.08), 0.15, 0.48, 0.06, atki, 0.025);
@@ -443,7 +409,6 @@ const Modeller = (() => {
       f.boru(B, [[0, -0.045, 0.245], [0.09 * y, -0.06, 0.24], [0.17 * y, -0.02, 0.19]], (t) => 0.026 * (1 - t) + 0.006, { r: "#8a5a26", p: 0.95, k: 0.045 * b, s: 2.5 });
     });
     k.torna(B.t(0, 0.14, 0).rz(0.1), [[0.52, -0.03], [0.44, 0.0], [0.26, 0.03], [0.2, 0.2], [0.09, 0.33], [0.0, 0.35]], { r: (x, y) => (y > 0.04 && y < 0.1 ? "#3a5f8a" : "#d9ab4e"), p: 0.95, d: 8, s: 2 }, { seg: 44 });
-    // Koluna konmuş karga: korkuluk pek korkutmuyor
     const K = M.t(0.55, 1.33, 0).ry(-0.5);
     const kara = { r: "#20222c", p: 0.45 };
     k.kure(K.t(0, 0.1, 0).rz(0.35).s(0.15, 0.085, 0.085), kara, { seg: 22 });
@@ -451,8 +416,6 @@ const Modeller = (() => {
     k.torna(K.t(0.15, 0.205, 0).rz(-PI / 2 - 0.1), [[0.025, 0.0], [0.002, 0.11]], { r: "#3a3a40", p: 0.4 }, { seg: 10 });
     iki((y) => k.kure(K.t(0.135, 0.23, 0.05 * y).s(0.013), { r: "#ffffff", p: 0.1 }, { seg: 8 }));
   }
-
-  // ---------- Işıklı şeyler ----------
 
   function sokakLambasi(S, M, yanik = true) {
     const { k } = S;
@@ -553,20 +516,17 @@ const Modeller = (() => {
     k.torna(U, [[0.0, -0.16], [0.35, -0.15], [0.85, -0.02], [1.0, 0.06], [0.85, 0.14], [0.45, 0.26], [0.0, 0.28]], { r: "#c3ccd8", m: 1, p: 0.24, d: 10, s: 1, g }, { seg: 72 });
     c.kure(U.t(0, 0.22, 0).s(0.44, 0.4, 0.44), { r: "#a8f0d8", p: 0.05, m: 0.1, g }, { alt: 0.52 });
     for (let i = 0; i < 12; i++) k.kure(U.ry((i / 12) * TAU).t(0.93, 0.0, 0).s(0.055), { r: ["#ffd23f", "#ff5a7a", "#5af0c0"][i % 3], e: 4, g }, { seg: 12 });
-    // İçindeki uzaylı: o da bıyıklı
     k.kure(U.t(0, 0.36, 0).s(0.17, 0.2, 0.16), { r: "#8fdc6a", p: 0.5, g }, { seg: 26 });
     iki((y) => {
       k.kure(U.t(0.07 * y, 0.4, 0.13).rz(-0.4 * y).s(0.05, 0.068, 0.035), { r: "#120d16", p: 0.05, g }, { seg: 16 });
       S.f.boru(U, [[0, 0.3, 0.165], [0.07 * y, 0.295, 0.155], [0.14 * y, 0.33, 0.12]], (t) => 0.02 * (1 - t) + 0.005, { r: "#2f5a24", k: 0.025 * buyukluk(M), s: 4, g });
     });
     huzme(S, M, 0.3, 0.85, 1.9, "#8affd0", 0.55);
-    // Işık huzmesinde yukarı çekilen şaşkın kedi
     const kg = S.grup(M.nokta(0, 1.0, 0), (t) => T(0, 0.16 * sin(t * 0.9), 0).ry(0.5 * sin(t * 0.6)).rz(0.16 * sin(t * 0.8)));
     kedi(S, M.t(0, 0.62, 0).s(0.72), { korkmus: true, g: kg });
     S.lamba(M.nokta(0, 1.55, 0.3), isik("#7affc8", 3), 5);
   }
 
-  /** Oyunun adını aldığı şey: kapağında köz görünen döküm soba. */
   function soba(S, M) {
     const { k } = S;
     const demir = { r: "#3a3436", p: 0.42, m: 0.75, d: 10, s: 1 };
@@ -579,7 +539,6 @@ const Modeller = (() => {
     for (let i = -2; i <= 2; i++) k.boru(M, [[i * 0.09, 0.52, 0.415], [i * 0.09, 0.88, 0.415]], 0.014, demir, { seg: 8, kat: 2 });
     k.boru(M, [[0, 1.2, -0.1], [0, 2.6, -0.1], [0, 4.2, -0.1], [0, 7, -0.1]], 0.13, demir, { seg: 20, kat: 3 });
     k.halka(M.t(0, 2.2, -0.1), 0.135, 0.02, demir);
-    // Üstünde demlenen çaydanlık
     const C = M.t(0.26, 1.24, 0.12);
     k.torna(C, [[0.0, 0.0], [0.17, 0.0], [0.2, 0.07], [0.16, 0.2], [0.0, 0.25]], emaye);
     k.kure(C.t(0, 0.27, 0).s(0.03), { r: KOYU, p: 0.3 }, { seg: 10 });
@@ -589,14 +548,11 @@ const Modeller = (() => {
     S.lamba(M.nokta(0, 0.7, 0.9), isik("#ff6a24", 4.5), 6, true);
   }
 
-  // ---------- Arkada dolaşanlar: kızakçı, panda, ağ atan kahraman ----------
-
-  /** Kırmızı kızakta oturan amca. Yüzü ve kızağın burnu +z yönüne bakar. */
   function kizakci(S, M) {
     const { k } = S;
     const kirmizi = { r: "#d81f26", p: 0.25 };
     const demir = { r: "#d9dee6", m: 1, p: 0.25 };
-    k.kure(M.t(0, 0.015, 0).s(0.62, 0.012, 1.05), { r: "#8fa6cc", p: 1 }, { seg: 28 }); // yere düşen gölge
+    k.kure(M.t(0, 0.015, 0).s(0.62, 0.012, 1.05), { r: "#8fa6cc", p: 1 }, { seg: 28 });
     iki((y) => {
       k.boru(M, [[0.34 * y, 0.05, -0.85], [0.34 * y, 0.05, 0.2], [0.34 * y, 0.08, 0.75], [0.33 * y, 0.3, 1.02], [0.3 * y, 0.46, 0.9]], 0.035, demir, { seg: 10 });
       for (const z of [-0.6, 0, 0.5]) k.boru(M, [[0.33 * y, 0.05, z], [0.28 * y, 0.28, z]], 0.025, demir, { seg: 8, kat: 2 });
@@ -611,18 +567,15 @@ const Modeller = (() => {
     k.kure(M.t(0, 0.82, -0.36).s(0.38, 0.44, 0.34), { r: "#2f7a52", p: 0.9, d: 8, s: 1.5 }, { seg: 50 });
     const kolu = { r: "#2f7a52", p: 0.9, d: 8, s: 2 };
     const eldiven = { r: "#f2b233", p: 0.9, d: 8, s: 3 };
-    // Bir eliyle ipi tutar, öbürünü sevinçle havaya kaldırır
     k.boru(M, [[-0.3, 1.06, -0.34], [-0.42, 0.84, -0.05], [-0.24, 0.8, 0.28]], 0.09, kolu);
     k.kure(M.t(-0.22, 0.8, 0.32).s(0.09), eldiven, { seg: 16 });
     k.boru(M, [[-0.22, 0.8, 0.32], [-0.12, 0.62, 0.7], [0, 0.72, 1.0]], 0.012, { r: "#f3e8d6" }, { seg: 6 });
     k.boru(M, [[0.3, 1.06, -0.34], [0.54, 1.24, -0.3], [0.6, 1.56, -0.28]], 0.09, kolu);
     k.kure(M.t(0.61, 1.64, -0.28).s(0.095, 0.11, 0.09), eldiven, { seg: 16 });
     amcaBasi(S, M.t(0, -0.12, -0.36), { sapka: "bere", atki: "#f2b233" });
-    // Atkının ucu arkaya uçar
     k.yuzey(6, 16, (u, v) => [-0.1 + (u - 0.5) * 0.15 + 0.05 * sin(v * 6), 1.18 + 0.1 * sin(v * 7), -0.5 - 0.75 * v], { r: "#f2b233", p: 0.95, d: 8, s: 3 }, M, { cevrim: false });
   }
 
-  /** Solundaki bambuya sarılmış panda. Bambu (-0.36, y, -0.02) çizgisindedir. kol: sallanan kolun grubu. */
   function panda(S, M, kolGrubu) {
     const { k, f } = S;
     const b = buyukluk(M);
@@ -649,10 +602,6 @@ const Modeller = (() => {
     K.k.kure(M.t(0.57, 1.3, 0.25).s(0.06, 0.055, 0.03), { r: "#e8a5a0", p: 0.8 }, { seg: 12 });
   }
 
-  /**
-   * Oyunun kendi kahramanı: turkuaz tulumlu, turuncu atkılı, göğsünde köz alevi olan maskeli biri.
-   * Tutunan eli (0, 0, 0) noktasındadır, gövdesi aşağı sarkar, +x yönüne uçar.
-   */
   function kahraman(S, M) {
     const { k } = S;
     const tulum = { r: "#12858c", p: 0.45, d: 8, s: 3 };
@@ -661,23 +610,18 @@ const Modeller = (() => {
     k.kure(M.s(0.075, 0.09, 0.075), turuncu, { seg: 16 });
     k.boru(M, [[0, 0, 0], [0.03, -0.28, 0.02], [0.02, -0.56, 0.08]], (t) => 0.055 + 0.025 * t, tulum);
     k.boru(M, [[0.02, -0.02, 0], [0.03, -0.17, 0.01]], 0.068, turuncu);
-    // Gövde: omuzları geniş, beli ince
     k.torna(M.t(-0.02, -1.14, 0).rz(-0.1).s(1, 1, 0.72), [[0.02, -0.04], [0.15, 0.0], [0.15, 0.14], [0.2, 0.36], [0.23, 0.5], [0.13, 0.62], [0.02, 0.66]], tulum, { seg: 36 });
     k.halka(M.t(-0.02, -1.1, 0).rz(-0.1).s(1, 1, 0.74), 0.155, 0.03, turuncu);
     iki((z) => {
-      // Köz alevi iki yandan da görünür
       k.kure(M.t(0.04, -0.74, 0.155 * z).s(0.075, 0.1, 0.018), { r: "#ffb52e", e: 1.6 }, { seg: 14 });
       k.torna(M.t(0.05, -0.7, 0.155 * z).rz(-0.15).s(1, 1, 0.3), [[0.06, 0], [0.035, 0.09], [0.0, 0.17]], { r: "#ff6a1f", e: 1.6 }, { seg: 12 });
     });
-    // Baş: maske, tek parça parlak gözlük
     k.kure(M.t(0.09, -0.36, 0).s(0.17, 0.19, 0.165), tulum, { seg: 40 });
     k.kure(M.t(0.125, -0.345, 0).s(0.15, 0.062, 0.155), { r: "#ffe08a", p: 0.08, e: 0.9 }, { seg: 28 });
     k.halka(M.t(0.03, -0.53, 0).rz(-0.15), 0.105, 0.05, turuncu);
     k.yuzey(6, 22, (u, v) => [-0.06 - 0.85 * v, -0.52 + 0.12 * sin(v * 7) + (u - 0.5) * (0.17 - 0.06 * v), 0.05 * sin(v * 9)], { ...turuncu, d: 8, s: 3 }, M, { cevrim: false });
-    // Boştaki kol ileri uzanır
     k.boru(M, [[-0.02, -0.62, 0.14], [0.2, -0.72, 0.24], [0.44, -0.6, 0.22]], (t) => 0.075 - 0.02 * t, tulum);
     k.kure(M.t(0.48, -0.58, 0.22).s(0.07), turuncu, { seg: 14 });
-    // Bir diz karında, öbür bacak geride
     k.boru(M, [[0.0, -1.16, 0.08], [0.28, -1.2, 0.1], [0.24, -1.48, 0.1]], (t) => 0.1 - 0.03 * t, koyu);
     k.boru(M, [[-0.03, -1.16, -0.08], [-0.22, -1.46, -0.09], [-0.56, -1.62, -0.09]], (t) => 0.1 - 0.03 * t, koyu);
     for (const [x, y, z, a] of [[0.27, -1.55, 0.1, 0], [-0.64, -1.62, -0.09, -1.3]]) k.kure(M.t(x, y, z).rz(a).s(0.12, 0.065, 0.07), turuncu, { seg: 16 });
