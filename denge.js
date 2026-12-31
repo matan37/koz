@@ -1,4 +1,5 @@
 // Zorluk simülasyonu: bilgisayar her bölümü defalarca oynar. Çalıştır: node denge.js
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const fs = require("fs");
 const path = require("path");
 const M = require("./mantik.js");
