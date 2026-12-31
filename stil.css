@@ -1,6 +1,3 @@
-/* KÖZ: üstte tuğla duvar ve oyun sahnesi, altta el ve düğmeler. */
-/* © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında. */
-
 :root {
   color-scheme: light dark;
   --wall: light-dark(#d64a2f, #74241a);
@@ -72,7 +69,7 @@ canvas:focus-visible {
 
 .duvar {
   position: relative;
-  overflow: clip; /* efekt tuvali ekran dönünce sayfayı genişletmesin */
+  overflow: clip;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -81,7 +78,6 @@ canvas:focus-visible {
   padding: 0 16px;
   background: #3a2a3f;
 }
-/* Manzara her şeyin arkasında durur */
 #arka {
   z-index: 0;
   touch-action: auto;
@@ -92,7 +88,6 @@ canvas:focus-visible {
   position: relative;
   z-index: 1;
 }
-/* 3D manzara 2D olanın tam üstünde belirir */
 #duvar > #arka3d {
   position: absolute;
   z-index: 0;
@@ -100,7 +95,6 @@ canvas:focus-visible {
   border-radius: 0;
   pointer-events: none;
 }
-/* Piksel efektleri her şeyin önünde oynar, dokunuşları engellemez */
 #duvar > #pikseller {
   position: absolute;
   z-index: 2;
@@ -283,7 +277,6 @@ canvas {
   transform: translateY(16px);
   opacity: 0.5;
 }
-/* Yazılan kelimeler: yana kayar, dokununca listeyi açar */
 #kelimelerim {
   display: flex;
   gap: 6px;
@@ -370,7 +363,6 @@ canvas {
   background: var(--key);
   box-shadow: 0 2px 0 #0003;
 }
-/* Görünenden büyük dokunma alanı */
 #magazaAc::after {
   content: "";
   position: absolute;
@@ -617,7 +609,6 @@ dialog .kapat {
   vertical-align: -1px;
 }
 
-/* Günün oyunu */
 #gunluk {
   width: 100%;
   min-height: 56px;
@@ -636,7 +627,6 @@ dialog .kapat {
   box-shadow: inset 0 0 0 2px var(--near);
 }
 
-/* İlerleme kodu */
 .kodSatiri {
   display: flex;
   flex-wrap: wrap;
@@ -659,7 +649,6 @@ dialog .kapat {
   outline: 3px solid var(--near);
 }
 
-/* light-dark() bilmeyen eski telefonlar (iOS 17.4 ve öncesi): açık tema renkleri */
 @supports not (color: light-dark(#000, #fff)) {
   :root {
     --wall: #d64a2f;
