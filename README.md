@@ -52,6 +52,8 @@
 
 - 📒 **Kelime defteri:** Yazdığın her kelime, puanıyla birlikte listede durur.
 - 📅 **Günün oyunu:** Herkese aynı toplar, tek hak. Serini bozma.
+- 🪙 **Jeton ve mağaza:** Hedef puanı geçtikçe jeton kazan, ekstra atış ya da ipucu al. Gerçek para yok.
+- ⏱️ **Süreli bölümler:** 10, 15, 20, 25 ve 30. bölümlerde atışların için 5 dakikan var.
 - 🎆 **Piksel efektleri:** Kıvılcım, zincir patlaması, havai fişek ve konfeti.
 - 🎵 **Uyarlanan müzik:** Atışın azaldıkça bas, ritim ve ezgi eklenir. Hoparlör düğmesinden açılır.
 - 💾 **Kaldığın yerden devam:** İlerlemen tarayıcında durur, kodla başka cihaza taşınır.

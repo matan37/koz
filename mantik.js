@@ -294,6 +294,55 @@ function yildizlar({ puan, hedef, buldu, kulKelimesi, altinAtisi }) {
   return [puan >= hedef, buldu, kulKelimesi.length >= KUL_YILDIZI_UZUNLUGU || (buldu && altinAtisi >= USTALIK_ATISI)];
 }
 
+// ---------- Süreli bölümler ----------
+
+/** İlk 9 bölüm süresizdir. 10. bölümden başlayarak her 5. bölümde atış yapmak için bu kadar saniye var. Süresizse 0. */
+const bolumSuresi = (bolum) => (bolum >= 10 && bolum % 5 === 0 ? 300 : 0);
+
+// ---------- Oyun parası ve mağaza ----------
+
+const HEDEF_JETONU = 20; // hedef puan ilk kez geçilince
+const TEKRAR_JETONU = 5; // hedefi daha önce geçilmiş bölümde yine geçilince
+const EN_COK_JETON = 36 ** 3 - 1; // kayıt kodunda üç haneye sığsın
+const MAGAZA = { atis: { fiyat: 20, adet: 2 }, ipucu: { fiyat: 30 } };
+
+/** Oyun bitince kazanılan jeton. enIyi: bu oyundan önceki en iyi puan. */
+function hedefJetonu(puan, hedef, enIyi = 0) {
+  if (puan < hedef) return 0;
+  return enIyi >= hedef ? TEKRAR_JETONU : HEDEF_JETONU;
+}
+
+/** Para gelmeden önce oynayanlar geçtikleri hedeflerin jetonunu alır. */
+function baslangicParasi(ilerleme) {
+  const gecilen = HEDEFLER.filter((hedef, i) => tamSayi(ilerleme?.[i + 1]?.p) >= hedef).length;
+  return { k: gecilen * HEDEF_JETONU, h: 0 };
+}
+
+/** Para: { k: bugüne kadar kazanılan, h: harcanan }. İkisi de sadece artar, birleştirmek kolay olur. */
+function paraTemizle(para) {
+  const k = tamSayi(para?.k, EN_COK_JETON);
+  return { k, h: tamSayi(para?.h, k) };
+}
+
+/** Büyükler kalır: eski kodu geri yüklemek harcanan jetonu geri getirmez. */
+function paraBirlestir(a, b) {
+  const [x, z] = [paraTemizle(a), paraTemizle(b)];
+  return paraTemizle({ k: Math.max(x.k, z.k), h: Math.max(x.h, z.h) });
+}
+
+const bakiye = ({ k, h }) => k - h;
+
+/** Bu ürün şimdi alınabilir mi? Alınabiliyorsa null, yoksa nedenini döndürür. */
+function satinAlmaEngeli(urun, { jeton, gunluk, avda, alinan, sureBitti, buldu, ipucuVar, kapaliYuva }) {
+  if (gunluk) return "gunluk";
+  if (!avda) return "bitti";
+  if (urun === "ipucu" && ipucuVar) return "ipucu-acik";
+  if (alinan) return "alindi";
+  if (urun === "atis" && sureBitti) return "sure";
+  if (urun === "ipucu" && (buldu || !kapaliYuva)) return "gerek-yok";
+  return jeton < MAGAZA[urun].fiyat ? "jeton" : null;
+}
+
 // ---------- Günün oyunu ----------
 
 /** Yerel tarihe göre günün numarası: 23 Aralık 2026 = 1 */
@@ -369,8 +418,8 @@ const kodKontrolu = (metin) =>
     2,
   );
 
-/** İlerlemeyi mesajla gönderilebilecek kısa bir koda çevirir: KOZ1-(bölümler)-(seri)-(kontrol) */
-function kayitKoduYap(ilerleme, seri, bolumSayisi) {
+/** İlerlemeyi mesajla gönderilebilecek kısa bir koda çevirir: KOZ2-(bölümler)-(seri)-(para)-(kontrol) */
+function kayitKoduYap(ilerleme, seri, para, bolumSayisi) {
   let son = 0;
   for (let bolum = 1; bolum <= bolumSayisi; bolum++) if (ilerleme?.[bolum]) son = bolum;
   let bolumler = "";
@@ -379,16 +428,19 @@ function kayitKoduYap(ilerleme, seri, bolumSayisi) {
     bolumler += kodla(y + (g ? 4 : 0), 1) + kodla(p, 2) + kodla(d, 1);
   }
   const seriKodu = seri ? kodla(seri.seri, 2) + kodla(seri.rekor, 2) + kodla(seri.oyun, 2) + kodla(seri.son, 3) : "";
-  const govde = `${bolumler}-${seriKodu}`;
-  return `KOZ1-${govde}-${kodKontrolu(govde)}`.toUpperCase();
+  const { k, h } = paraTemizle(para);
+  const govde = `${bolumler}-${seriKodu}-${kodla(k, 3)}${kodla(h, 3)}`;
+  return `KOZ2-${govde}-${kodKontrolu(govde)}`.toUpperCase();
 }
 
-/** Kodu çözer. Eksik ya da hatalı kopyalanmışsa null döner. */
+/** Kodu çözer. Eksik ya da hatalı kopyalanmışsa null döner. Para gelmeden önceki KOZ1 kodları da geçerlidir. */
 function kayitKoduCoz(kod, bolumSayisi) {
-  const eslesme = /^koz1-([0-9a-z]*)-([0-9a-z]*)-([0-9a-z]{2})$/.exec(String(kod).replace(/\s/g, "").toLowerCase());
+  const metin = String(kod).replace(/\s/g, "").toLowerCase();
+  const eslesme = /^(?:koz1-([0-9a-z]*-[0-9a-z]*)|koz2-([0-9a-z]*-[0-9a-z]*-[0-9a-z]{6}))-([0-9a-z]{2})$/.exec(metin);
   if (!eslesme) return null;
-  const [, bolumler, seriKodu, kontrol] = eslesme;
-  if (kodKontrolu(`${bolumler}-${seriKodu}`) !== kontrol) return null;
+  const govde = eslesme[1] ?? eslesme[2];
+  if (kodKontrolu(govde) !== eslesme[3]) return null;
+  const [bolumler, seriKodu, paraKodu] = govde.split("-");
   if (bolumler.length % 4 || bolumler.length > bolumSayisi * 4 || ![0, 9].includes(seriKodu.length)) return null;
   const ilerleme = {};
   for (let i = 0; i < bolumler.length; i += 4) {
@@ -399,7 +451,10 @@ function kayitKoduCoz(kod, bolumSayisi) {
   }
   const parca = (bas, son) => parseInt(seriKodu.slice(bas, son), 36);
   const seri = seriKodu ? { seri: parca(0, 2), rekor: parca(2, 4), oyun: parca(4, 6), son: parca(6, 9) } : null;
-  return { ilerleme, seri };
+  const para = paraKodu
+    ? paraTemizle({ k: parseInt(paraKodu.slice(0, 3), 36), h: parseInt(paraKodu.slice(3), 36) })
+    : baslangicParasi(ilerleme);
+  return { ilerleme, seri, para };
 }
 
 if (typeof module !== "undefined") {
@@ -432,6 +487,13 @@ if (typeof module !== "undefined") {
     kalanAtisOdulu,
     yildizlar,
     yardimHarfSayisi,
+    bolumSuresi,
+    MAGAZA,
+    hedefJetonu,
+    baslangicParasi,
+    paraBirlestir,
+    bakiye,
+    satinAlmaEngeli,
     ilerlemeBirlestir,
     seriBirlestir,
     kayitKoduYap,

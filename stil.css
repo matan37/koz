@@ -339,12 +339,93 @@ canvas {
   height: 28px;
   font-size: 15px;
 }
+.degerSatiri {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px;
+}
 #deger {
-  text-align: center;
+  flex: 1;
   font-weight: 500;
   font-size: 15px;
-  min-height: 22px;
-  margin: 2px 0 5px;
+  margin: 0;
+}
+#magazaAc {
+  flex: none;
+  position: relative;
+  min-height: 34px;
+  padding: 0 6px 0 12px;
+  font-size: 15px;
+  border-radius: 99px;
+  background: var(--key);
+  box-shadow: 0 2px 0 #0003;
+}
+/* Görünenden büyük dokunma alanı */
+#magazaAc::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+#jeton {
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--near);
+  color: #2b1a16;
+}
+#kazanc {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+#sure {
+  display: block;
+  width: fit-content;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: #2c2629cc;
+  font-variant-numeric: tabular-nums;
+}
+#sure.azaldi {
+  background: #c22a1c;
+}
+#urunler {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+#urunler button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 14px;
+  text-align: left;
+  background: light-dark(#f3d9bf, #5a382d);
+}
+#urunler button:disabled {
+  cursor: default;
+}
+#urunler button:disabled strong {
+  opacity: 0.45;
+}
+#urunler :is(b, small) {
+  display: block;
+}
+#urunler small {
+  font-size: 14px;
+  font-weight: 400;
+}
+#urunler strong {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--near);
+  color: #2b1a16;
+  font-size: 15px;
 }
 #el {
   display: grid;
@@ -522,6 +603,10 @@ dialog .kapat {
 #bolumler span {
   display: block;
 }
+#bolumler .saat {
+  margin-left: 3px;
+  vertical-align: -1px;
+}
 
 /* Günün oyunu */
 #gunluk {
@@ -578,6 +663,7 @@ dialog .kapat {
     background: #fffaf5;
   }
   #bolumler button,
+  #urunler button,
   .kodSatiri button {
     background: #f3d9bf;
   }

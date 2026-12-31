@@ -217,14 +217,74 @@ test("ilerleme kodu gidip aynen geri gelir, hatalı kod kabul edilmez", () => {
     4: { y: 2, g: true, p: 1200, d: 1 },
   };
   const seri = { seri: 12, rekor: 300, oyun: 40, son: 55 };
-  const kod = M.kayitKoduYap(ilerleme, seri, 30);
-  assert.deepEqual(M.kayitKoduCoz(kod, 30), { ilerleme, seri });
-  assert.deepEqual(M.kayitKoduCoz(`  ${kod.toLowerCase()}\n`, 30), { ilerleme, seri });
-  assert.deepEqual(M.kayitKoduCoz(M.kayitKoduYap(undefined, undefined, 30), 30), { ilerleme: {}, seri: null });
+  const para = { k: 260, h: 50 };
+  const kod = M.kayitKoduYap(ilerleme, seri, para, 30);
+  assert.deepEqual(M.kayitKoduCoz(kod, 30), { ilerleme, seri, para });
+  assert.deepEqual(M.kayitKoduCoz(`  ${kod.toLowerCase()}\n`, 30), { ilerleme, seri, para });
+  assert.deepEqual(M.kayitKoduCoz(M.kayitKoduYap(undefined, undefined, undefined, 30), 30), {
+    ilerleme: {},
+    seri: null,
+    para: { k: 0, h: 0 },
+  });
   for (let i = 5; i < kod.length; i++) {
     const bozuk = kod.slice(0, i) + (kod[i] === "A" ? "B" : "A") + kod.slice(i + 1);
     assert.equal(M.kayitKoduCoz(bozuk, 30), null, bozuk);
     assert.equal(M.kayitKoduCoz(kod.slice(0, i), 30), null);
   }
   for (const cop of ["", "merhaba", "KOZ1--", null, undefined]) assert.equal(M.kayitKoduCoz(cop, 30), null);
+});
+
+test("para gelmeden önce alınmış KOZ1 kodu hâlâ yüklenir, geçilen hedeflerin jetonu verilir", () => {
+  assert.deepEqual(M.kayitKoduCoz("KOZ1-75U212I300006XC1-0C8C1401J-RS", 30), {
+    ilerleme: {
+      1: { y: 3, g: true, p: 210, d: 2 },
+      2: { y: 1, g: false, p: 90, d: 3 },
+      4: { y: 2, g: true, p: 1200, d: 1 },
+    },
+    seri: { seri: 12, rekor: 300, oyun: 40, son: 55 },
+    para: { k: 40, h: 0 },
+  });
+});
+
+test("hedefi ilk geçiş 20, sonrakiler 5 jeton", () => {
+  assert.equal(M.hedefJetonu(159, 160, 0), 0);
+  assert.equal(M.hedefJetonu(160, 160, 159), 20);
+  assert.equal(M.hedefJetonu(300, 160, 160), 5);
+  assert.equal(M.hedefJetonu(100, 160, 160), 0);
+});
+
+test("harcanan jeton eski kayıtla geri gelmez, bozuk para kaydı eksiye düşmez", () => {
+  assert.deepEqual(M.paraBirlestir({ k: 60, h: 50 }, { k: 40, h: 0 }), { k: 60, h: 50 });
+  assert.equal(M.bakiye(M.paraBirlestir({ k: 10, h: 999 }, "bozuk")), 0);
+  assert.equal(M.bakiye(M.paraBirlestir(null, undefined)), 0);
+});
+
+test("mağaza: denemede tek alım, günün oyununda kapalı", () => {
+  const durum = {
+    jeton: 30,
+    gunluk: false,
+    avda: true,
+    alinan: false,
+    sureBitti: false,
+    buldu: false,
+    ipucuVar: false,
+    kapaliYuva: true,
+  };
+  const engel = (urun, fark) => M.satinAlmaEngeli(urun, { ...durum, ...fark });
+  assert.equal(engel("atis"), null);
+  assert.equal(engel("ipucu"), null);
+  assert.equal(engel("ipucu", { jeton: 29 }), "jeton");
+  assert.equal(engel("atis", { gunluk: true }), "gunluk");
+  assert.equal(engel("atis", { avda: false }), "bitti");
+  assert.equal(engel("atis", { alinan: true }), "alindi");
+  assert.equal(engel("atis", { sureBitti: true }), "sure");
+  assert.equal(engel("ipucu", { ipucuVar: true }), "ipucu-acik");
+  assert.equal(engel("atis", { ipucuVar: true }), null);
+  assert.equal(engel("ipucu", { buldu: true }), "gerek-yok");
+});
+
+test("sadece 10, 15, 20, 25 ve 30. bölümler süreli", () => {
+  const sureliler = ALTIN_KELIMELER.map((_, i) => i + 1).filter((bolum) => M.bolumSuresi(bolum) > 0);
+  assert.deepEqual(sureliler, [10, 15, 20, 25, 30]);
+  assert.equal(M.bolumSuresi(null), 0); // günün oyunu süresiz
 });
