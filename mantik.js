@@ -1,5 +1,6 @@
 // KÖZ'ün kuralları. Ekranla ilgili hiçbir şey bilmez, bu yüzden tek başına test edilebilir.
 // Ölçü birimi bir top çapıdır: oyun alanı 8 top genişliğindedir.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 
 const HARF_PUANI = {
   a: 1,
