@@ -1,5 +1,3 @@
-// Zorluk simülasyonu: bilgisayar her bölümü defalarca oynar. Çalıştır: node denge.js
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const fs = require("fs");
 const path = require("path");
 const M = require("./mantik.js");
@@ -13,7 +11,6 @@ const { ALTIN_KELIMELER, GUNUN_KELIMELERI } = new Function(
 const TEKRAR = 12;
 const HAVUZ = [...new Set([...YAYGIN, ...ALTIN_KELIMELER, ...GUNUN_KELIMELERI])];
 
-// devam: altın kelimeyi bulunca bitirmek yerine kalan atışları kullansın mı?
 function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
   let atis = M.baslangicAtisi(altin.length);
   let el = [];
@@ -22,10 +19,9 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
   let altinAtisi = 0;
   const kul = [];
   const kelimeler = [];
-  const bildigi = HAVUZ.filter(() => rastgele() < 0.35); // insan her kelimeyi bilmez
+  const bildigi = HAVUZ.filter(() => rastgele() < 0.35);
   let adaylar = HAVUZ.filter((k) => k.length === altin.length && rastgele() < (k === altin ? 0.8 : 0.6));
 
-  // Kelimeyi önce taze harflerle kurar.
   const harfleriSec = (kelime) => {
     const kalan = [...el].sort((a, b) => b.taze - a.taze);
     return [...kelime].map(
