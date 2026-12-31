@@ -1,10 +1,7 @@
-// KÖZ'ün sesleri. Hepsi tarayıcıda üretilir, ses dosyası yoktur. Motor ses-kiti.js'te (Game-Anything).
-// Ses hiçbir bilgiyi tek başına taşımaz: sessiz oynayan da her şeyi ekranda görür.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Ses = (() => {
   const MODLAR = ["efekt", "hepsi", "kapali"];
   const kit = window.GAAudio?.create({ storageKey: "koz:ses-ayar", persist: false, volumes: { sfx: 0.5, music: 0.3, amb: 0.4 } });
-  const PENTATONIK = [0, 200, 400, 700, 900, 1200, 1400, 1600, 1900, 2100, 2400]; // sent
+  const PENTATONIK = [0, 200, 400, 700, 900, 1200, 1400, 1600, 1900, 2100, 2400];
   const nota = (i) => PENTATONIK[Math.min(PENTATONIK.length - 1, Math.max(0, i))];
 
   let mod = Kayit.oku("koz:ses");
@@ -12,8 +9,6 @@ const Ses = (() => {
   let yer = { ad: "ev", vakit: "gunduz" };
   let gerilim = 0;
   let dogaZamani = 0;
-
-  // ---------- KÖZ'e özel sesler: (ctx, cikis, t, k) => bitiş zamanı ----------
 
   function zarf(ctx, cikis, t, tepe, sure, atak = 0.003) {
     const g = ctx.createGain();
@@ -46,25 +41,21 @@ const Ses = (() => {
     n.stop(t + sure + (atak || 0) + 0.1);
   }
   const TARIFLER = {
-    // Borudan çıkan puf
     ates(ctx, c, t, k) {
       ton(ctx, c, t, { bas: 210 * k.p, son: 70, tepe: 0.7, sure: 0.16 });
       hisirti(ctx, c, t, k, { tur: "lowpass", bas: 1800, son: 300, tepe: 0.5, sure: 0.2 });
       return t + 0.25;
     },
-    // Harf topu: tahta ksilofon
     top(ctx, c, t, k) {
       ton(ctx, c, t, { bas: 523 * k.p, tepe: 0.42, sure: 0.3 });
       ton(ctx, c, t, { bas: 2092 * k.p, tepe: 0.1, sure: 0.07 });
       hisirti(ctx, c, t, k, { tur: "bandpass", bas: 2500, tepe: 0.15, sure: 0.02 });
       return t + 0.35;
     },
-    // Küle dökülme
     kul(ctx, c, t, k) {
       hisirti(ctx, c, t, k, { tur: "bandpass", bas: 1500, son: 350, tepe: 0.45, sure: 0.4, atak: 0.05 });
       return t + 0.5;
     },
-    // Doğa sesleri
     kus(ctx, c, t, k) {
       const adet = 2 + Math.floor(Math.random() * 3);
       for (let i = 0; i < adet; i++)
@@ -103,9 +94,6 @@ const Ses = (() => {
     return DOGA[yer.ad] || "ruzgar";
   }
 
-  // ---------- Çalma ----------
-
-  /** gecikme saniye, perde sent. Ses açılamazsa oyun sessizce sürer. */
   function cal(ad, { gecikme = 0, perde = 0, ...ayar } = {}) {
     if (!kit || mod === "kapali") return;
     try {
@@ -138,13 +126,11 @@ const Ses = (() => {
     }
   }
 
-  // Tarayıcı ancak dokunuştan sonra ses açtırır. Tuvalde "click" oluşmadığı için pointerup da dinlenir.
   function ac() {
     if (!kit || mod === "kapali" || kit.context()?.state === "running") return;
     try {
       Promise.resolve(kit.unlock()).then(muzigiAyarla, () => {});
     } catch {
-      // Ses yoksa oyun sessiz oynanır.
     }
   }
   if (kit) {
@@ -171,9 +157,7 @@ const Ses = (() => {
   return {
     mod: () => mod,
     modDegistir,
-    /** Manzara değişince doğa sesi de değişir. */
     yerAyarla: (ad, vakit) => (yer = { ad, vakit }),
-    /** 0 rahat, 1 son atış. Atış azaldıkça müziğe bas, ritim ve ezgi eklenir. */
     gerilimAyarla(deger) {
       gerilim = Math.max(0, Math.min(1, deger));
       if (mod === "hepsi" && kit?.context()) kit.music.intensity(gerilim);
@@ -187,7 +171,6 @@ const Ses = (() => {
     harf: (sira) => cal("top", { perde: nota(sira), gainDb: -7, vary: false }),
     sil: () => cal("tick"),
     hata: () => cal("deny"),
-    /** Her harf rengiyle birlikte: yeşil tiz, sarı orta, gri pes. */
     renkler(renkler) {
       const perde = { yesil: 1200, sari: 700, gri: -900 };
       renkler.forEach((renk, i) => cal("top", { gecikme: i * 0.07, perde: perde[renk], gainDb: -4, vary: false }));
