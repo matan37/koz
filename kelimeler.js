@@ -1,14 +1,9 @@
-// Bölümlerin altın kelimeleri: ilk kelime 1. bölümün. Uzunluk 5-8 harf olmalı.
-// Kelimeler şifreli durur ki koda bakan oyunu bozmasın. Kendi kelimeni eklemek için:
-// tarayıcı konsoluna sifrele("elma") yaz, çıkan metni listenin SONUNA ekle.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const ALTIN_KELIMELER = coz(`
   ıösjr yuğub şgzgs rjşjy ğcscb bgygr egmşcy vjetöy yçflgy şcbkgr ğgyigr rgvsgt vöyötı kcbğus
   rjzbgtj vjthjyj rgyothg rjsjğjr vgbgbjz ljfjljt rcşğgyg vgvgbeg vuybgrgs iuticyşg ıörusgbg
   zgtigsej eushcscr ğözörsjb gzbyutub şcdgkkgr
 `).trim().split(/\s+/);
 
-// Günün oyununun kelimeleri. Her gün sıradaki kelime gelir, sırayı bozma.
 const GUNUN_KELIMELERI = coz(`
   ğçeçr şgrgz zgsut ruyrc zgyge rgaor löfjş iumcş vyjtz iusgv rçyjr lçtja vjşğj zumcr bösrö gygğg
   içmşj yjzöş ğöğjy rofos söşgt ijylö icşgt hjdöf ğgngy egbgr rüvyç gyşcb sgşğg zumgt rgmob şjsjr
