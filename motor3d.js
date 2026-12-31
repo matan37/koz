@@ -1,9 +1,4 @@
-// KÖZ'ün 3D motoru. Kütüphanesiz, düz WebGL2. Oyunu bilmez: ağ (mesh) alır, resim verir.
-// Kare sırası: gölge haritası -> ayna (düzlemsel yansıma) -> sahne -> sis ve ışık demeti -> parlama -> ton eşleme.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Motor3D = (() => {
-  // ---------- Matris (sütun sıralı, 16 sayı) ----------
-
   const carp = (a, b) => {
     const o = new Array(16);
     for (let s = 0; s < 4; s++)
@@ -21,7 +16,6 @@ const Motor3D = (() => {
     return [a[0] / u, a[1] / u, a[2] / u];
   };
 
-  /** Zincirlenebilir dönüşüm: T(x, y, z).ry(1).s(2) */
   class Don {
     constructor(m = BIRIM) {
       this.m = m;
@@ -58,29 +52,18 @@ const Motor3D = (() => {
     return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -nokta(x, goz), -nokta(y, goz), -nokta(z, goz), 1];
   }
 
-  // ---------- Renk ----------
-
   const renkler = new Map();
-  /** "#rrggbb" -> [0-255] */
   function rgb(renk) {
     if (typeof renk !== "string") return renk;
     let c = renkler.get(renk);
     if (!c) renkler.set(renk, (c = [1, 3, 5].map((i) => parseInt(renk.slice(i, i + 2), 16))));
     return c;
   }
-  /** Ekran rengini ışık hesabında kullanılan doğrusal renge çevirir. */
   const isik = (renk, guc = 1) => rgb(renk).map((k) => (k / 255) ** 2.2 * guc);
 
-  // ---------- Ağ kurucu ----------
-
-  const BOYUT = 44; // bir köşenin bayt sayısı
+  const BOYUT = 44;
   const bayt = (x) => Math.max(0, Math.min(255, Math.round(x)));
 
-  /**
-   * Köşeleri tek tampona biriktirir, böylece bütün sahne tek çizim çağrısıdır.
-   * Malzeme: r renk (ya da konumdan renk veren işlev), a görünürlük, p pürüz, m metal, d doku katmanı,
-   * s doku sıklığı, e ışıma, g hareket grubu, k tüy boyu, w rüzgâr.
-   */
   function ag(detay = 1) {
     let kap = 8192;
     let veri = new ArrayBuffer(kap * BOYUT);
@@ -101,7 +84,6 @@ const Motor3D = (() => {
       u8 = new Uint8Array(veri);
     }
 
-    /** f(u, v) -> [x, y, z] yüzeyini üçgenlere böler. cevrim: u yönünde kapalı yüzey. */
     function yuzey(nu, nv, f, mal, don, { cevrim = true, normal = null, sabit = false } = {}) {
       if (!sabit) {
         nu = Math.max(3, Math.round(nu * (cevrim ? detay : Math.max(0.7, detay))));
@@ -110,7 +92,7 @@ const Motor3D = (() => {
       const m = (don || T()).m;
       const olcek = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
       const yon = nokta(vektorel([m[0], m[1], m[2]], [m[4], m[5], m[6]]), [m[8], m[9], m[10]]) < 0 ? -1 : 1;
-      const en = nu + 3; // iki yanda birer fazla sütun, dikişte normal kırılmasın
+      const en = nu + 3;
       const yerel = new Array(en * (nv + 1));
       const dunya = new Array(en * (nv + 1));
       for (let j = 0; j <= nv; j++)
@@ -178,11 +160,8 @@ const Motor3D = (() => {
         }
     }
 
-    // ----- Hazır şekiller -----
-
     const TAU = Math.PI * 2;
     const UC = 0.0015;
-    /** Yarıçapı 1 küre. kabart(x, y, z) yüzeyi içeri dışarı oynatır. */
     function kure(don, mal, { seg = 40, kabart = null, ust = 0, alt = 1 } = {}) {
       yuzey(
         seg,
@@ -199,7 +178,6 @@ const Motor3D = (() => {
       );
     }
     const ara = (n, t) => {
-      // Catmull-Rom: noktalardan geçen yumuşak eğri
       const x = Math.max(0, Math.min(1, t)) * (n.length - 1);
       const i = Math.min(n.length - 2, Math.floor(x));
       const f = x - i;
@@ -210,7 +188,6 @@ const Motor3D = (() => {
           (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f),
       );
     };
-    /** Çömlekçi tornası: [yarıçap, yükseklik] profilini alttan üste döndürür. */
     function torna(don, profil, mal, { seg = 40, kat = 6 } = {}) {
       yuzey(
         seg,
@@ -224,7 +201,6 @@ const Motor3D = (() => {
         don,
       );
     }
-    /** Noktalardan geçen boru. kalin(t) uçtan uca kalınlık verir. */
     function boru(don, noktalar, kalin, mal, { seg = 14, kat = 7 } = {}) {
       const r = typeof kalin === "function" ? kalin : () => kalin;
       yuzey(
@@ -254,7 +230,6 @@ const Motor3D = (() => {
         don,
       );
     }
-    /** Köşeleri yuvarlak kutu, ortası (0, 0, 0). */
     function kutu(don, en, boy, derin, mal, yar = 0.04) {
       const h = [en / 2, boy / 2, derin / 2];
       const r = Math.min(yar, ...h.map((x) => x * 0.98));
@@ -288,7 +263,6 @@ const Motor3D = (() => {
           );
         }
     }
-    /** Yer: x ve z aralığında yükseklik işlevi. Yakın taraf daha sık örülür. */
     function arazi(x0, x1, zYakin, zUzak, yukseklik, mal, nx = 90, nz = 90) {
       yuzey(
         nx,
@@ -316,8 +290,6 @@ const Motor3D = (() => {
     };
   }
 
-  // ---------- Gölgelendiriciler ----------
-
   const ORTAK = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp samplerCube;
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -330,7 +302,6 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
   const TAM = `#version 300 es
 out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,1,1);}`;
 
-  // Bütün dokular burada formülle üretilir: xy normal haritası, z parlaklık, w ikinci renk maskesi.
   const DOKU = `${ORTAK}in vec2 vU;out vec4 o;uniform int uK;
 float pn(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(h21(mod(i,n)),h21(mod(i+vec2(1,0),n)),f.x),mix(h21(mod(i+vec2(0,1),n)),h21(mod(i+1.,n)),f.x),f.y);}
@@ -388,7 +359,7 @@ P+=normalize(N+vec3(.22*sin(uZaman*1.1+aP.x*1.7+aP.z*2.),-.5*yan,.1)*vK)*aE.z*.5
 #endif
 vP=P;vN=N;vL=aL;vR=aR;vM=aM;vE=aE;gl_Position=uVP*vec4(P,1);
 #ifdef KIL
-if(aE.z<.004)vK=9.; // tüysüz yer: parça gölgelendirici atar
+if(aE.z<.004)vK=9.;
 #endif
 }`;
 
@@ -399,7 +370,6 @@ uniform mat4 uIsikM;uniform vec4 uGolgeA,uNP[4];uniform vec3 uNR[4];uniform vec4
 #ifdef HAYVAN
 uniform sampler2D uResim;
 #endif
-// Yumuşak gölge: önce engelin uzaklığı aranır, uzaktaki engelin kenarı daha çok dağılır.
 float golge(vec3 P,vec3 N){if(uGolgeA.x<.5)return 1.;vec4 q=uIsikM*vec4(P+N*uGolgeA.z,1);vec3 s=q.xyz*.5+.5;
 if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return 1.;
 float a=ign(gl_FragCoord.xy)*6.2832,r=uGolgeA.y*2.;int n=int(uGolgeA.x);
@@ -428,7 +398,6 @@ vec4 res=texture(uResim,vL.xy);if(res.a<.45)discard;alb=pow(res.rgb/res.a,vec3(2
 vec2 w=vP.xz*uAyna.w;float t=uZaman*.5;vec2 q=vec2(fbm(w+vec2(t,t*.4)),fbm(w*1.3+vec2(9.-t*.7,t)))-.48;q+=(vec2(fbm(w*4.+t),fbm(w*4.3-t))-.48)*.45;
 N=normalize(vec3(q.x*uAyna.z,1,q.y*uAyna.z));alb=uSuRenk;pur=.06;met=0.;
 #else
-// Üç yönden doku: yüzey açılmadan her şekle oturur. Normal haritası yüzeyin kendi eksenlerine çevrilir.
 vec3 x1=dFdx(vP),x2=dFdy(vP),l1=dFdx(vL),l2=dFdy(vL),yg=abs(cross(l1,l2)),ag=pow(yg/(max(max(yg.x,yg.y),yg.z)+1e-9),vec3(4));ag/=dot(ag,vec3(1))+1e-6;
 vec3 pa=cross(x2,N),pb=cross(N,x1),ek=vec3(0);vec4 td=vec4(0);
 for(int i=0;i<3;i++){vec2 u=i==0?vL.zy:i==1?vL.xz:vL.xy,d1=i==0?l1.zy:i==1?l1.xz:l1.xy,d2=i==0?l2.zy:i==1?l2.xz:l2.xy;
@@ -445,7 +414,6 @@ vec3 f0=mix(vec3(.04),alb,met),R=reflect(-V,N);float nv=max(dot(N,V),0.);
 vec3 c=brdf(N,V,uGunes,alb,f0,pur,1.-met)*uGunesRenk;if(dot(c,c)>0.)c*=golge(vP,normalize(vN));
 c+=brdf(N,V,normalize(vec3(.35,.5,1.)),alb,f0,max(pur,.3),1.-met)*uDolgu;
 for(int i=0;i<4;i++){if(uNP[i].w<=0.)continue;vec3 L=uNP[i].xyz-vP;float d=length(L),z=max(0.,1.-d/uNP[i].w);if(z>0.)c+=brdf(N,V,L/d,alb,f0,max(pur,.2),1.-met)*uNR[i]*z*z/(.35+d*d);}
-// Dolaylı ışık: sahnenin kendisi küp haritaya çizilmişti, komşu yüzeylerin rengi buradan yansır.
 vec3 dol=(textureLod(uCevre,N,5.).rgb*2.+textureLod(uCevre,normalize(N+vec3(.6,.3,0)),5.).rgb+textureLod(uCevre,normalize(N+vec3(-.6,.3,0)),5.).rgb)*.25;
 vec3 yan=textureLod(uCevre,R,sqrt(pur)*5.6).rgb;
 #ifndef KIL
@@ -471,7 +439,6 @@ precision mediump float;void main(){}`;
   const GOK_F = `${ORTAK}${GOK}in vec2 vU;out vec4 o;uniform mat3 uYon;uniform vec4 uMercek;
 void main(){vec2 n=vU*2.-1.;o=vec4(gok(normalize(uYon*vec3((n-uMercek.zw)*uMercek.xy,-1))),1);}`;
 
-  // Sis, hacimli ışık ve köşe gölgesi yarım çözünürlükte tek geçişte hesaplanır.
   const HACIM_F = `${ORTAK}in vec2 vU;layout(location=0)out vec4 o;layout(location=1)out vec4 oA;
 uniform sampler2D uDerin;uniform sampler2DShadow uGolge;uniform mat4 uIsikM;uniform vec4 uMercek;uniform vec3 uGoz,uGunes,uGunesRenk,uSisRenk;uniform vec4 uSis;uniform vec2 uYakin;uniform float uAdim;
 float dz(vec2 u){float d=textureLod(uDerin,u,0.).r;return uYakin.x*uYakin.y/(uYakin.y-d*(uYakin.y-uYakin.x));}
@@ -504,12 +471,9 @@ vec3 bitir(vec3 c){c=pow(ton(c),vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));re
   const SON_F = `${ORTAK}${TON}in vec2 vU;out vec4 o;uniform sampler2D uA,uB,uC,uD;uniform float uPoz;uniform vec2 uUstKarart;
 void main(){vec4 v=texture(uB,vU);vec3 c=texture(uA,vU).rgb*mix(1.,texture(uC,vU).r,.85)*v.a+v.rgb;c+=texture(uD,vU).rgb*.24;c=bitir(c*uPoz);
 vec2 q=vU-.5;c*=1.-dot(q,q)*.42;c*=1.-.3*smoothstep(uUstKarart.x,uUstKarart.y,vU.y);o=vec4(c+(ign(gl_FragCoord.xy)-.5)/200.,1);}`;
-  // Bir kez çizilmiş sabit manzarayı rengi ve derinliğiyle geri koyar, üstüne hareketliler çizilir.
   const TABAN_F = `${ORTAK}in vec2 vU;out vec4 o;uniform sampler2D uA,uDerin;void main(){o=texture(uA,vU);gl_FragDepth=textureLod(uDerin,vU,0.).r;}`;
   const PARCA_F = `${ORTAK}${TON}in vec2 vU;out vec4 o;uniform sampler2D uA;uniform float uPoz;
 void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),min(c.a,1.));}`;
-
-  // ---------- GPU ----------
 
   function kur(tuval, secenek = {}) {
     const gl = tuval.getContext("webgl2", { alpha: false, antialias: false, depth: false, ...secenek });
@@ -554,7 +518,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       prog[ad] = { p, parcalar, yer: new Map() };
     }
 
-    /** Derleme arka planda bitsin, oyun donmasın. Hata varsa söz reddedilir. */
     async function derle() {
       for (const [ad, { p, parcalar }] of Object.entries(prog)) {
         while (paralel && !gl.isContextLost() && !gl.getProgramParameter(p, paralel.COMPLETION_STATUS_KHR))
@@ -574,7 +537,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       if (!simdiki.yer.has(ad)) simdiki.yer.set(ad, gl.getUniformLocation(simdiki.p, ad));
       return simdiki.yer.get(ad);
     };
-    /** Sayı ve dizileri uzunluğuna göre gönderir. */
     function ver(degerler) {
       for (const [ad, d] of Object.entries(degerler)) {
         const y = yer(ad);
@@ -613,7 +575,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       gl.texParameteri(tur, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     }
-    /** Çizim hedefi. ornek > 1 ise kenarları yumuşatan çok örnekli tampon da kurulur. */
     function hedef(en, boy, { renkler: bicimler = [gl.RGBA16F], derinlik = false, ornek = 1 } = {}) {
       ornek = Math.min(ornek, enCokOrnek);
       const h = { en, boy, renk: [], fb: gl.createFramebuffer(), cok: null, sil };
@@ -663,7 +624,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       gl.blitFramebuffer(0, 0, h.en, h.boy, 0, 0, h.en, h.boy, gl.COLOR_BUFFER_BIT | (h.derin ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
     }
 
-    /** Ağı ekran kartına yükler. Hareketli üçgenler sıranın sonuna alınır, ayrı çizilebilsin. */
     function yukle({ veri, sira: ham, adet }) {
       if (!adet) return null;
       const kose = new Uint8Array(veri.buffer || veri, veri.byteOffset || 0);
@@ -706,7 +666,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
         },
       };
     }
-    /** bolum: "sabit" ya da "hareketli" üçgenler; boşsa hepsi. */
     function agCiz(a, kopya = 0, bolum = null) {
       if (!a) return;
       const bas = bolum === "hareketli" ? a.sabit : 0;
@@ -716,8 +675,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       if (kopya) gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, bas * 4, kopya);
       else gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, bas * 4);
     }
-
-    // ----- Bir kez üretilenler -----
 
     const KATMAN = 16;
     let dokular;
@@ -750,19 +707,17 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     }
 
-    // ----- Sahne -----
-
     const YAKIN = 0.3;
     const UZAK = 320;
     const CEVRE = 128;
-    let sahne = null; // yüklenmiş ağlar ve ışık
+    let sahne = null;
     let kalite = null;
     let hedefler = null;
     let golgeH = null;
     let cevreler = null;
-    const GRUP = 12; // 0 hareketsiz, 11 tanesi oynar
+    const GRUP = 12;
     const gruplar = new Float32Array(16 * GRUP);
-    let taban = null; // sabit manzaranın hazır resmi
+    let taban = null;
 
     function kaliteAyarla(k) {
       if (kalite && golgeH && kalite.golge !== k.golge) {
@@ -817,14 +772,10 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       };
     }
 
-    /**
-     * s: { agOpak, agKil, agCam, agSu, isik, goz, mercek, golgeKutu, sonda, su3, lambalar, hareket(t, grup), ustKarart }
-     * Ağları yükler, sonra çevre haritasını iki turda çizer: önce gök, sonra göğün aydınlattığı sahne.
-     */
     function sahneKur(s) {
       if (sahne) for (const a of [sahne.opak, sahne.kil, sahne.cam, sahne.su]) a?.sil();
       sahne = { ...s, opak: yukle(s.agOpak), kil: yukle(s.agKil), cam: yukle(s.agCam), su: yukle(s.agSu) };
-      sahne.agOpak = sahne.agKil = sahne.agCam = sahne.agSu = null; // köşeler artık ekran kartında
+      sahne.agOpak = sahne.agKil = sahne.agCam = sahne.agSu = null;
       const [R, D] = [s.golgeKutu.r, 70];
       const m = s.golgeKutu.m;
       const g = s.isik.gunes;
@@ -860,7 +811,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       return { uUst: i.ust, uUfuk: i.ufuk, uAlt: i.alt, uGunes: i.gunes, uGunesRenk: i.gunesRenk, uGok: i.gok, uZaman: t };
     };
 
-    /** Bütün malzeme gölgelendiricilerinin ortak girdileri. */
     function malzeme(ad, { VP, goz, t = 0, cevre = cevreler[1], golgeli = true, ayna = null, kes = -1000, boyut = [1, 1], ek = {}, isikEk = null, G = gruplar, resim = null }) {
       kullan(ad);
       const i = isikEk || sahne.isik;
@@ -978,7 +928,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       agCiz(sahne.kil, kalite.kil, bolum);
     }
 
-    /** Hareket etmeyen her şeyi bir kez çizip saklar. */
     function tabanCiz(VP, ortak) {
       const { ana, en, boy } = hedefler;
       if (!taban) taban = hedef(en, boy, { derinlik: true });
@@ -996,10 +945,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       taban.hazir = true;
     }
 
-    /**
-     * Sahnenin bir karesini tuvale çizer.
-     * hafif: sabit manzara hazır resimden gelir, yalnız su, buhar ve hareketliler yeniden çizilir.
-     */
     function kare(t, hafif = false) {
       const { ana, ayna, hacim, parlama, en, boy } = hedefler;
       const { goz, mercek, isik: i } = sahne;
@@ -1023,7 +968,7 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
         gl.depthFunc(gl.LESS);
       } else {
         if (t) golgeCiz(t);
-        if (taban) taban.hazir = false; // gölge ve ayna değişti
+        if (taban) taban.hazir = false;
         aynaCiz(VP, t);
         hedefeCiz(ana, true);
         gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -1086,7 +1031,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       tamEkran();
     }
 
-    // Işığı bölümden bağımsız: harflerin rengi gece de aynı okunsun. Yansıması bölümün çevresinden gelir.
     const PARCA_ISIK = { gunes: birimle([-0.5, 0.8, 0.75]), gunesRenk: [1.55, 1.5, 1.4], dolgu: [0.55, 0.55, 0.6], ortam: 0.35 };
 
     function resimYukle(resim) {
@@ -1105,10 +1049,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       return t;
     }
 
-    /**
-     * Küçük bir 3D parçayı (top, soba, hayvan) saydam zeminli resme çevirir.
-     * bolge: [sol, alt, sağ, üst] dünya birimi; resim: hayvanın 2D çizimi (varsa bolge 0-1 arasıdır).
-     */
     function parca({ opak, kil = null, resim = null, bolge, en, isik: isikEk = {} }) {
       const [x0, y0, x1, y1] = bolge;
       const boy = Math.max(1, Math.round((en * (y1 - y0)) / (x1 - x0)));
@@ -1156,7 +1096,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       return c;
     }
 
-    /** Ekran kartının işi gerçekten bitirmesini bekler, süre ölçümü için. */
     function bekle() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
