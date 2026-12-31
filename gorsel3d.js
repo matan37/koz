@@ -1,5 +1,6 @@
 // 3D görüntünün oyuna bağlandığı yer: manzara tuvali, 3D top, soba ve hayvan resimleri, kalite ayarı.
 // 3D açılamazsa (eski tarayıcı, zayıf cihaz, hata) hiçbir şey vermez ve oyun 2D çizimle sürer.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Gorsel3D = (() => {
   const { ag, T, isik } = Motor3D;
 
