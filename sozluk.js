@@ -1,5 +1,6 @@
 // Sadece veri. SOZLUK: oyunun kabul ettiği bütün kelimeler. YAYGIN: herkesin bildiği kelimeler,
 // "bu külden şu da çıkardı" önerisi bunlardan seçilir.
+// Yazılan kelime burada yoksa oyun kabul etmez.
 const SOZLUK = new Set(`
 aba abacı abacılık abadi abajur abajurcu abajurculuk abajurlu abajursuz abaküs abalı abanabilme abanabilmek
 abandone abandırma abandırmak abani abanma abanmak abanoz abanozgiller abanozlaşma abanozlaşmak abanık
