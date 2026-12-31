@@ -1,4 +1,5 @@
 // Bölümlerin manzaraları. 10 yer x 3 vakit (gündüz, gün batımı, gece) = 30 farklı görünüm.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Manzara = (() => {
   const VAKITLER = [
     { ad: "gunduz", ust: null, alt: null, ortu: null },
