@@ -1,5 +1,4 @@
-// Oyunun ses motoru. Seslerin kendisi ses.js'te.
-/* Game-Anything ses kiti, değiştirilmeden alındı: https://github.com/HKUDS/Game-Anything
+/* Game-Anything ses kiti, yorumları çıkarıldı: https://github.com/HKUDS/Game-Anything
 
 MIT License
 
@@ -23,19 +22,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-// ga-audio.js - a dependency-free Web Audio kit for Game-Anything games.
-// Copy into game/ and load before main.js. The default score and cues are synthesized.
-// It is a VIEW-layer module: it never touches the game state and never uses the kernel's rand.
-//
-//   const audio = GAAudio.create({ storageKey: 'ga-audio-bank-run' });
-//   audio.bindUnlock();                       // open audio after the first click / keydown can paint
-//   audio.play('coin');                        // returns the caption text for the event
-//   audio.toggleMute(); audio.setVolume('music', 0.5);
-//   audio.music.start(); audio.music.update(__GA__.phase(), 0.7);
-//   audio.music.ceremony('caught', { cue: 'success' });
-//
-// Bus layout: ui, sfx, stinger -> master;  amb, music -> (ducked) -> master
-//             master -> safety compressor -> output gain -> destination
 (function (root) {
   const DEFAULT_VOLUMES = { master: 0.9, ui: 0.55, sfx: 0.8, stinger: 0.8, amb: 0.2, music: 0.22, voice: 0.8 };
   const REDUCED_GAIN = { ui: 0.45, sfx: 0.55, stinger: 0.35, amb: 0, music: 0 };
@@ -45,9 +31,7 @@ SOFTWARE.
     C5: 523.25, E5: 659.25, G5: 783.99, B5: 987.77, C6: 1046.5, E6: 1318.51, A2: 110.0, F2: 87.31,
     C3: 130.81, G2: 98.0, A3: 220.0, G3: 196.0, Gs3: 207.65 };
 
-  // ---------- small building blocks ----------
   function env(g, t, { a = 0.003, peak = 1, d = 0.1, hold = 0 }) {
-    // linear attack (no click), exponential decay to -80 dB
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, t + a);
     g.gain.setValueAtTime(peak, t + a + hold);
@@ -83,11 +67,7 @@ SOFTWARE.
     return buf;
   }
 
-  // ---------- recipes: (ctx, out, t, k) -> end time.  k = { cents, noise, brown } ----------
-  // Peak levels are set so that a single event, through the default buses, lands where
-  // references/recipes.md says (measured with the BS.1770 meter in harness/py/ga_harness/audio/loudness.py).
   const R = {
-    // UI tick: a 4 ms band-passed noise transient plus a 25 ms sine body. Quiet, dry, bright.
     tick(ctx, out, t, k) {
       const g = gain(ctx, 0, out); env(g, t, { a: 0.001, peak: db(3), d: 0.03 });
       noise(ctx, k.noise, t, t + 0.035, filter(ctx, 'bandpass', 3500, 2, g));
@@ -95,13 +75,11 @@ SOFTWARE.
       osc(ctx, 'sine', 1800 * k.p, t, t + 0.03, g2);
       return t + 0.04;
     },
-    // Hover: barely there. Use sparingly (never on touch).
     hover(ctx, out, t, k) {
       const g = gain(ctx, 0, out); env(g, t, { a: 0.002, peak: db(-18), d: 0.02 });
       osc(ctx, 'sine', 2400 * k.p, t, t + 0.025, g);
       return t + 0.03;
     },
-    // Confirm: rising perfect fifth E5 -> B5, triangle, 70 ms per note.
     confirm(ctx, out, t, k) {
       [NOTE.E5, NOTE.B5].forEach((f, i) => {
         const s = t + i * 0.07, g = gain(ctx, 0, out); env(g, s, { a: 0.004, peak: db(-12), d: 0.12 });
@@ -109,7 +87,6 @@ SOFTWARE.
       });
       return t + 0.22;
     },
-    // Cancel / back: the same interval falling.
     cancel(ctx, out, t, k) {
       [NOTE.B5, NOTE.E5].forEach((f, i) => {
         const s = t + i * 0.07, g = gain(ctx, 0, out); env(g, s, { a: 0.004, peak: db(-14), d: 0.1 });
@@ -117,14 +94,12 @@ SOFTWARE.
       });
       return t + 0.2;
     },
-    // Denied / illegal: minor second G3+G#3 (beating), square through a 900 Hz low-pass. Dull, short, not scary.
     deny(ctx, out, t, k) {
       const lp = filter(ctx, 'lowpass', 900, 0.7, out), g = gain(ctx, 0, lp);
       env(g, t, { a: 0.005, peak: db(-15), d: 0.14, hold: 0.03 });
       osc(ctx, 'square', NOTE.G3, t, t + 0.2, g); osc(ctx, 'square', NOTE.Gs3, t, t + 0.2, g);
       return t + 0.22;
     },
-    // Coin / gain: B5 (70 ms) then E6 (280 ms tail), square softened by a 6 kHz low-pass.
     coin(ctx, out, t, k) {
       const lp = filter(ctx, 'lowpass', 6000, 0.7, out), g = gain(ctx, 0, lp);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(db(-14), t + 0.003);
@@ -133,7 +108,6 @@ SOFTWARE.
       o.frequency.setValueAtTime(NOTE.E6 * k.p, t + 0.07);
       return t + 0.36;
     },
-    // Money out / spend: three inharmonic metallic partials + a noise tick (a "till" bell).
     spend(ctx, out, t, k) {
       [2100, 3300, 4700].forEach((f, i) => {
         const g = gain(ctx, 0, out); env(g, t, { a: 0.001, peak: db(-10 - i * 3), d: 0.25 - i * 0.05 });
@@ -143,7 +117,6 @@ SOFTWARE.
       noise(ctx, k.noise, t, t + 0.03, filter(ctx, 'highpass', 4000, 0.7, gn));
       return t + 0.27;
     },
-    // Impact / thud: sine falling 160 -> 45 Hz in 120 ms plus a low-passed noise burst.
     thud(ctx, out, t, k) {
       const g = gain(ctx, 0, out); env(g, t, { a: 0.002, peak: db(0), d: 0.22 });
       const o = osc(ctx, 'sine', 160 * k.p, t, t + 0.25, g);
@@ -152,7 +125,6 @@ SOFTWARE.
       noise(ctx, k.noise, t, t + 0.06, filter(ctx, 'lowpass', 800, 0.7, gn));
       return t + 0.25;
     },
-    // Whoosh / transition: band-passed noise sweeping 300 -> 2500 Hz with a bell-shaped gain.
     whoosh(ctx, out, t, k) {
       const g = gain(ctx, 0, out);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(db(-9), t + 0.12); g.gain.linearRampToValueAtTime(0, t + 0.3);
@@ -161,7 +133,6 @@ SOFTWARE.
       noise(ctx, k.noise, t, t + 0.3, bp);
       return t + 0.3;
     },
-    // Warning (threshold near): heartbeat "lub-dub", two 80 ms sine thumps 120 -> 50 Hz, 180 ms apart.
     warn(ctx, out, t, k) {
       [0, 0.18].forEach((dt, i) => {
         const s = t + dt, g = gain(ctx, 0, out); env(g, s, { a: 0.004, peak: db(i ? -10 : -6), d: 0.12 });
@@ -169,7 +140,6 @@ SOFTWARE.
       });
       return t + 0.34;
     },
-    // Success stinger: C5 E5 G5 C6 arpeggio, 90 ms steps, triangle + quiet square octave, 0.8 s tail.
     success(ctx, out, t, k) {
       const lp = filter(ctx, 'lowpass', 7000, 0.7, out);
       [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((f, i) => {
@@ -181,7 +151,6 @@ SOFTWARE.
       });
       return t + 1.1;
     },
-    // Failure stinger: A4 F4 D4 falling minor triad, triangle, filter closing 2400 -> 500 Hz. Sober, not mocking.
     failure(ctx, out, t, k) {
       const lp = filter(ctx, 'lowpass', 2400, 0.7, out);
       lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(500, t + 1.0);
@@ -194,7 +163,6 @@ SOFTWARE.
     },
   };
 
-  // Default event table: the game maps its own event kinds onto these (see references/recipes.md).
   const CAPTIONS = { tick: '', hover: '', confirm: '[confirm]', cancel: '[back]', deny: '[not allowed]',
     coin: '[coins clink]', spend: '[till rings]', thud: '[thud]', whoosh: '[whoosh]', warn: '[heartbeat: warning]',
     success: '[success fanfare]', failure: '[falling chord: failed]' };
@@ -210,15 +178,13 @@ SOFTWARE.
     let ctx = opts.context || null, nodes = null, shared = null, unlocked = !!opts.context;
     let unlockScheduled = false, pendingCue = null;
     const captionListeners = [];
-    const last = {}; // per-recipe last start time for anti-machine-gun
+    const last = {};
     const api = { log: [] };
 
     const busLevel = (bus) => state.volumes[bus] * (state.reduced ? (REDUCED_GAIN[bus] ?? 1) : 1);
     function build() {
       if (nodes) return;
       if (!ctx) ctx = new (root.AudioContext || root.webkitAudioContext)({ latencyHint: 'interactive' });
-      // master -> glue compressor -> makeup -> peak limiter -> trim -> speakers.
-      // Calibrated with harness/py/ga_harness/audio/measure_kit.py: a 60 s session lands near -17 LUFS, true peak <= -1 dBTP.
       const trim = ctx.createGain(); trim.gain.value = db(MIX.trimDb); trim.connect(ctx.destination);
       const lim = ctx.createDynamicsCompressor();
       lim.threshold.value = MIX.limitDb; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
@@ -235,7 +201,7 @@ SOFTWARE.
       for (const b of ['amb', 'music']) nodes[b] = gain(ctx, busLevel(b), duck);
       shared = { noise: makeNoise(ctx, 'white'), brown: makeNoise(ctx, 'brown') };
     }
-    function save() { try { if (opts.persist !== false) localStorage.setItem(key, JSON.stringify(state)); } catch { /* private mode */ } }
+    function save() { try { if (opts.persist !== false) localStorage.setItem(key, JSON.stringify(state)); } catch { } }
 
     api.context = () => ctx;
     api.unlock = () => {
@@ -249,15 +215,12 @@ SOFTWARE.
       function onGesture(event) {
         if (!event.isTrusted || unlockScheduled) return;
         unlockScheduled = true;
-        // A timer inside rAF gives the input handler and its paint a turn
-        // before creating the context or allocating the mixer.
         root.requestAnimationFrame(() => root.setTimeout(open, 0));
       }
       async function open() {
         try {
           await api.unlock();
         } catch {
-          // Audio can be unavailable. Keep the game usable and retry on a later gesture.
           pendingCue = null;
           return;
         } finally {
@@ -272,13 +235,11 @@ SOFTWARE.
         onReady?.();
       }
       events.forEach((name) => target.addEventListener(name, onGesture, true));
-      // Be polite: stop when the tab is hidden, come back when visible.
       if (root.document) root.document.addEventListener('visibilitychange', () => {
         if (!ctx || !unlocked || !ctx.suspend) return;
         if (root.document.hidden) ctx.suspend(); else ctx.resume();
       });
     };
-    // Decode bundled assets without unlocking or starting playback.
     api.load = async (url) => {
       build();
       const res = await root.fetch(url);
@@ -304,7 +265,6 @@ SOFTWARE.
       let t = Math.max(ctx.currentTime, o.at || 0);
       const bus = o.bus || BUS_OF[name] || 'sfx';
       if (state.reduced && o.optional) return false;
-      // anti machine-gun: same sound within 30 ms is dropped; repeats get +-50 cents and +-1.5 dB
       if (last[name] !== undefined && t - last[name] < 0.03) return false;
       if (bus === 'stinger' && t < stingerEnd) {
         if (!o.replaceStinger) return false;
@@ -343,9 +303,7 @@ SOFTWARE.
       }
       return true;
     }
-    // play(name, {bus, gainDb, pitchCents, at, buffer, event: {role, occurrence}}) -> caption string
     api.play = (name, o = {}) => playCue(name, o).caption;
-    // duck amb+music by `dbAmount` with attack / hold / release in seconds
     const ducks = new WeakMap();
     function duckGain(p, dbAmount, attack, hold, release, t) {
       const old = ducks.get(p);
@@ -360,7 +318,6 @@ SOFTWARE.
         } else anchor = old.depth;
       }
       p.cancelScheduledValues(t);
-      // An explicit anchor prevents a future ramp from attenuating the whole lead-in.
       if (activeRamp && old.start < t) p.linearRampToValueAtTime(anchor, t);
       else p.setValueAtTime(anchor, t);
       const depth = db(dbAmount), attackEnd = t + attack;
@@ -373,7 +330,6 @@ SOFTWARE.
     api.duck = (dbAmount = -8, attack = 0.03, hold = 0.3, release = 0.5, at) => {
       if (nodes) duckGain(nodes.duck.gain, dbAmount, attack, hold, release, at ?? ctx.currentTime);
     };
-    // 30 ms linear ramps: no click, and unlike setTargetAtTime they really reach 0 (true silence).
     const ramp = (param, v) => { const t = ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + 0.03); };
     api.setMuted = (m) => {
       state.muted = !!m; save();
@@ -396,7 +352,6 @@ SOFTWARE.
     api.reduced = () => state.reduced;
     api.onCaption = (f) => captionListeners.push(f);
 
-    // ---------- ambience bed: brown noise, low-passed, slow filter drift; optional murmur ----------
     let amb = null;
     api.ambience = (kind = 'room') => {
       if (!unlocked) return;
@@ -404,12 +359,12 @@ SOFTWARE.
       if (amb) { amb.g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); const old = amb; setTimeout(() => old.srcs.forEach((s) => s.stop()), 2000); amb = null; }
       if (kind === 'off') return;
       const g = gain(ctx, 0, nodes.amb), t = ctx.currentTime, srcs = [];
-      g.gain.setTargetAtTime(1, t, 0.8); // ~2.4 s fade in
+      g.gain.setTargetAtTime(1, t, 0.8);
       const lp = filter(ctx, 'lowpass', 500, 0.5, gain(ctx, db(-6), g));
       const lfo = ctx.createOscillator(), lfoAmt = ctx.createGain();
       lfo.frequency.value = 0.07; lfoAmt.gain.value = 150; lfo.connect(lfoAmt).connect(lp.frequency); lfo.start(); srcs.push(lfo);
       const s = ctx.createBufferSource(); s.buffer = shared.brown; s.loop = true; s.connect(lp); s.start(); srcs.push(s);
-      if (kind === 'murmur') { // crowd: band-passed noise with syllable-rate (4 Hz) amplitude wobble
+      if (kind === 'murmur') {
         const bp = filter(ctx, 'bandpass', 700, 0.8, gain(ctx, db(-14), g)), am = ctx.createGain(); am.gain.value = 0.6; am.connect(bp);
         const w = ctx.createOscillator(), wa = ctx.createGain(); w.frequency.value = 4.3; wa.gain.value = 0.4; w.connect(wa).connect(am.gain); w.start(); srcs.push(w);
         const n = ctx.createBufferSource(); n.buffer = shared.noise; n.loop = true; n.connect(am); n.start(); srcs.push(n);
@@ -417,10 +372,7 @@ SOFTWARE.
       amb = { g, srcs };
     };
 
-    // ---------- adaptive music: 4 vertical layers on a lookahead scheduler ----------
-    // Am F C G at 96 BPM, or aligned recorded stems on the same four gain buses.
     const music = { on: false, step: 0, next: 0, timer: null, layers: null, level: 0, sources: [] };
-    // External score players share the kit's music level, ducking, mute and limiter.
     music.input = () => {
       if (!unlocked) return null;
       build();
@@ -444,7 +396,7 @@ SOFTWARE.
     const BEAT = 60 / 96;
     function scheduleStep(t, step) {
       const bar = Math.floor(step / 8) % 4, eighth = step % 8, L = music.layers;
-      if (eighth === 0) CHORDS[bar].forEach((f) => { // pad: 4 beats, slow attack
+      if (eighth === 0) CHORDS[bar].forEach((f) => {
         const g = gain(ctx, 0, L.pad); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(db(-20), t + 0.4);
         g.gain.setValueAtTime(db(-20), t + BEAT * 3.4); g.gain.linearRampToValueAtTime(0, t + BEAT * 4);
         osc(ctx, 'triangle', f, t, t + BEAT * 4, filter(ctx, 'lowpass', 1200, 0.5, g));
@@ -453,8 +405,6 @@ SOFTWARE.
       if (eighth % 2 === 1) { const g = gain(ctx, 0, L.pulse); env(g, t, { a: 0.001, peak: db(-22), d: 0.05 }); noise(ctx, shared.noise, t, t + 0.06, filter(ctx, 'highpass', 6000, 0.7, g)); }
       if (eighth === 0 || eighth === 3 || eighth === 6) { const g = gain(ctx, 0, L.lead); env(g, t, { a: 0.01, peak: db(-20), d: BEAT * 0.9 }); osc(ctx, 'triangle', LEAD[(bar * 2 + (eighth > 3 ? 1 : 0)) % 8], t, t + BEAT, g); }
     }
-    // Two-clock lookahead scheduler: a 25 ms timer schedules every
-    // eighth note that falls in the next 100 ms on the audio clock.
     music.scheduleUntil = (until) => {
       if (!music.on || music.sources.length) return;
       const skipped = Math.max(0, Math.ceil((ctx.currentTime - music.next) / (BEAT / 2)));
@@ -466,7 +416,6 @@ SOFTWARE.
       if (ctx.state === 'running') music.scheduleUntil(ctx.currentTime + 0.1);
       music.timer = setTimeout(tick, 25);
     }
-    // Supply aligned, decoded buffers keyed by layer, or pre-schedule synthesis with `until`.
     music.start = (o = {}) => {
       if (!unlocked || music.on) return;
       const stems = o.stems && Object.entries(o.stems);
@@ -523,7 +472,6 @@ SOFTWARE.
       const floor = clamp(phaseIntensity.get(phase));
       music.intensity(floor + (1 - floor) * clamp(tension));
     };
-    // Stable ids belong to staged view events. Call resetCeremonies() at episode reset.
     music.ceremony = (id, { cue = 'success', ...options } = {}) => {
       if (ceremonies.has(id)) return false;
       const { played } = playCue(cue, { ...options, bus: 'stinger' }, id);
