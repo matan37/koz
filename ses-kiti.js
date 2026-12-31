@@ -1,3 +1,4 @@
+// Oyunun ses motoru. Seslerin kendisi ses.js'te.
 /* Game-Anything ses kiti, değiştirilmeden alındı: https://github.com/HKUDS/Game-Anything
 
 MIT License
