@@ -19,6 +19,8 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
   let altinAtisi = 0;
   const kul = [];
   const kelimeler = [];
+  const bilinenler = new Set();
+  let combo = 0;
   const bildigi = HAVUZ.filter(() => rastgele() < 0.35);
   let adaylar = HAVUZ.filter((k) => k.length === altin.length && rastgele() < (k === altin ? 0.8 : 0.6));
 
@@ -40,6 +42,7 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
     el = el.filter((h) => !secilen.includes(h));
     secilen.forEach(({ harf }, i) => (renkler[i] === "gri" ? M.kuleAt(kul, harf) : el.push({ harf, taze: false })));
     kelimeler.push(kelime);
+    secilen.forEach(({ harf }, i) => renkler[i] !== "gri" && bilinenler.add(harf));
     adaylar = adaylar.filter((k) => k !== kelime && M.renklendir(kelime, k).join() === renkler.join());
     if (kelime === altin) {
       buldu = true;
@@ -72,11 +75,11 @@ function oyna({ altin, hedef, toplar }, rastgele, devam = false) {
     const unluAz = harfler.filter((h) => M.UNLULER.includes(h)).length < el.length * 0.42;
     const istek = (t) => (t.halkali ? 5 : 0) + (M.UNLULER.includes(t.harf) === unluAz ? 2 : 0) + rastgele();
     const hedef = [...vurulabilen].map((t) => [istek(t), t]).sort((a, b) => b[0] - a[0])[0][1];
-    toplar = toplar.filter((t) => t !== hedef);
-    const kopan = M.kopanToplar(toplar);
-    toplar = toplar.filter((t) => !kopan.includes(t));
-    el.push(...[hedef, ...kopan].map(({ harf }) => ({ harf, taze: true })));
-    puan += M.harfPuanlari([hedef, ...kopan].map(({ harf }) => harf));
+    const dusen = M.dusenToplar(toplar, hedef);
+    toplar = toplar.filter((t) => !dusen.includes(t));
+    combo = M.isabetliMi(dusen, bilinenler) ? combo + 1 : 0;
+    el.push(...dusen.filter(({ harf }) => harf !== M.JOKER).map(({ harf }) => ({ harf, taze: true })));
+    puan += M.harfPuanlari(dusen.map(({ harf }) => harf)) * M.comboCarpani(combo);
     atis--;
     M.fazlayiYak(el, kul, buldu ? "" : altin);
   }
@@ -106,7 +109,7 @@ function raporla(ad, oyun, tohum) {
 
 ALTIN_KELIMELER.forEach((altin, i) => {
   const bolum = i + 1;
-  raporla(`bölüm ${bolum}`, { altin, hedef: M.hedefPuan(bolum), toplar: M.bolumKur(bolum, altin) }, bolum);
+  raporla(`bölüm ${bolum}`, { altin, hedef: M.hedefPuan(bolum), toplar: M.bolumKur(bolum, altin, true) }, bolum);
 });
 for (let gun = 1; gun <= 15; gun++) {
   const altin = GUNUN_KELIMELERI[M.gununSirasi(gun, GUNUN_KELIMELERI.length)];
