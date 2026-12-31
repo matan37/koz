@@ -1,7 +1,3 @@
-// KÖZ'ün kuralları. Ekranla ilgili hiçbir şey bilmez, bu yüzden tek başına test edilebilir.
-// Ölçü birimi bir top çapıdır: oyun alanı 8 top genişliğindedir.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
-
 const HARF_PUANI = {
   a: 1,
   b: 3,
@@ -34,14 +30,13 @@ const HARF_PUANI = {
   z: 4,
 };
 const UNLULER = "aeıioöuü";
-// Türkçede sık geçen harf burada daha çok yer kaplar, toplara daha sık düşer.
 const HARF_SIKLIGI =
   "aaaaaaaaaaaaeeeeeeeeeiiiiiiiiııııınnnnnnnrrrrrrrlllllllkkkkkkddddmmmmttttyyyssssuuuuoooobbbüüüşşzzzgghhççccppvğğöf";
 
 const SUTUN = 8;
 const SATIR = 6;
-const SATIR_ARALIGI = 0.866; // √3 / 2: toplar petek gibi iç içe dursun
-const DOLULUK = [1, 0.9, 0.78, 0.68, 0.6, 0.5]; // aşağı satırlar daha seyrek
+const SATIR_ARALIGI = 0.866;
+const DOLULUK = [1, 0.9, 0.78, 0.68, 0.6, 0.5];
 const NAMLU = { x: 4, y: 7.15 };
 const KIVILCIM_YARICAPI = 0.14;
 const CARPMA_MESAFESI = 0.56;
@@ -58,7 +53,6 @@ const HEDIYE_HARFLER = ["k", "ü", "l"];
 
 const ALFABE = "abcçdefgğhıijklmnoöprsştuüvyz";
 
-/** Harfleri alfabede kaydırır. Amaç altın kelimeler koda bakınca hemen okunmasın. */
 function kaydir(metin, adim) {
   return [...metin]
     .map((harf) => {
@@ -71,7 +65,6 @@ function kaydir(metin, adim) {
 const sifrele = (metin) => kaydir(metin, 7);
 const coz = (metin) => kaydir(metin, -7);
 
-/** Tohumlu rastgele sayı üreteci (mulberry32). Aynı tohum hep aynı diziyi verir. */
 function rastgeleUret(tohum) {
   return () => {
     tohum = (tohum + 0x6d2b79f5) | 0;
@@ -81,7 +74,6 @@ function rastgeleUret(tohum) {
   };
 }
 
-/** Listeyi yerinde karıştırır (Fisher-Yates). */
 function karistir(liste, rastgele = Math.random) {
   for (let i = liste.length - 1; i > 0; i--) {
     const j = Math.floor(rastgele() * (i + 1));
@@ -90,9 +82,6 @@ function karistir(liste, rastgele = Math.random) {
   return liste;
 }
 
-// ---------- Toplar ----------
-
-/** Topun merkezi. Tek numaralı satırlar yarım top sağa kayıktır. */
 function topKonumu(top) {
   return { x: top.sutun + 0.5 + (top.satir % 2 ? 0.5 : 0), y: 0.5 + top.satir * SATIR_ARALIGI };
 }
@@ -103,7 +92,6 @@ function komsuMu(a, b) {
   return a !== b && Math.hypot(p.x - q.x, p.y - q.y) < 1.05;
 }
 
-/** Bölümün toplarını dizer. Aynı bölüm herkese aynı gelir, yarış adil olur. */
 function bolumKur(bolum, altin) {
   const rastgele = rastgeleUret(bolum * 7919 + 13);
   const toplar = [];
@@ -111,12 +99,10 @@ function bolumKur(bolum, altin) {
     const genislik = satir % 2 ? SUTUN - 1 : SUTUN;
     for (let sutun = 0; sutun < genislik; sutun++) {
       const top = { satir, sutun };
-      // Üst satır tavana asılıdır. Diğerleri ancak üstlerinde bir top varsa durabilir.
       const asili = satir === 0 || toplar.some((ust) => ust.satir === satir - 1 && komsuMu(ust, top));
       if (satir === 0 || (asili && rastgele() < DOLULUK[satir])) toplar.push(top);
     }
   }
-  // Altın kelimenin harfleri tavan dışındaki toplara saklanır, yarısı halkayla işaretlenir.
   const yerler = karistir(
     toplar.filter((top) => top.satir > 0),
     rastgele,
@@ -133,10 +119,6 @@ function bolumKur(bolum, altin) {
   return toplar;
 }
 
-/**
- * Kıvılcımı küçük adımlarla ilerletir. Yan duvardan seker, ilk değdiği topta durur.
- * Dönen noktalar çizgiyi çizmek için, hedef ise vurulan top (ıskalarsa null).
- */
 function atisYolu(toplar, aci) {
   const merkezler = toplar.map(topKonumu);
   const sol = KIVILCIM_YARICAPI;
@@ -159,7 +141,6 @@ function atisYolu(toplar, aci) {
   return { noktalar: [...noktalar, { x, y }], hedef: null };
 }
 
-/** Tavana bağı kopan toplar. Tavandan başlayıp komşudan komşuya gezer (DFS), ulaşamadığı düşer. */
 function kopanToplar(toplar) {
   const bagli = new Set(toplar.filter((top) => top.satir === 0));
   const yigin = [...bagli];
@@ -175,15 +156,12 @@ function kopanToplar(toplar) {
   return toplar.filter((top) => !bagli.has(top));
 }
 
-// ---------- Kelimeler ----------
-
 function harfleriSay(harfler) {
   const sayim = {};
   for (const harf of harfler) sayim[harf] = (sayim[harf] || 0) + 1;
   return sayim;
 }
 
-/** Bu harfler kelimeyi kurmaya yetiyor mu? Her harf bir kez kullanılır. */
 function kurulabilir(kelime, harfler) {
   const kalan = harfleriSay(harfler);
   for (const harf of kelime) {
@@ -193,7 +171,6 @@ function kurulabilir(kelime, harfler) {
   return true;
 }
 
-/** "yesil" altın kelimede ve yeri doğru, "sari" yeri yanlış, "gri" altın kelimede yok. */
 function renklendir(kelime, altin) {
   const renkler = Array(kelime.length).fill("gri");
   const kalan = {};
@@ -212,19 +189,13 @@ function renklendir(kelime, altin) {
 
 const uzunlukCarpani = (uzunluk) => Math.max(1, uzunluk - 2);
 
-/** Kelimenin puanı. Elde kalan harf de her yeni kelimede tam sayılır, ama aynı kelime iki kez yazılamaz. */
 function tamPuan(kelime) {
   const toplam = [...kelime].reduce((t, harf) => t + HARF_PUANI[harf], 0);
   return toplam * uzunlukCarpani(kelime.length);
 }
 
-/** Toplanan harfler eline düştüğü anda kendi puanını verir. */
 const harfPuanlari = (harfler) => harfler.reduce((t, harf) => t + HARF_PUANI[harf], 0);
 
-/**
- * Oyunun puanı nereden geldi? Hepsi oyunun durumundan hesaplanır, ayrıca saklanmaz.
- * Böylece eski kayıtlar da yeni kurala göre puanlanır.
- */
 function puanDokumu({ toplanan, kelimeler, altin, atis, avBitti, kulKelimesi }) {
   const buldu = kelimeler.includes(altin);
   const dokum = {
@@ -237,10 +208,8 @@ function puanDokumu({ toplanan, kelimeler, altin, atis, avBitti, kulKelimesi }) 
   return { ...dokum, toplam: Object.values(dokum).reduce((a, b) => a + b, 0) };
 }
 
-/** 5 yeni harf +1 atış, 6 yeni harf +2 atış... Geri dönen harf burada sayılmaz, yoksa atış hiç bitmezdi. */
 const ekAtis = (harfler) => Math.max(0, harfler.filter(({ taze }) => taze).length - 4);
 
-/** Kelime girilebilir mi? Sorun yoksa null, varsa nedenini döndürür. */
 function kelimeHatasi(kelime, kullanilanlar, sozluk) {
   if (kelime.length < EN_KISA_KELIME) return "kisa";
   if (!sozluk.has(kelime)) return "sozlukte-yok";
@@ -248,10 +217,6 @@ function kelimeHatasi(kelime, kullanilanlar, sozluk) {
   return null;
 }
 
-/**
- * El dolunca fazla harfler küle gider. Altın kelimeye gereken harf asla yanmaz.
- * Altın kelime bulunduysa (altin boş verilir) önce daha önce kullanılmış harfler yanar.
- */
 function fazlayiYak(el, kul, altin) {
   while (!altin && el.length > EL_SINIRI && el.some(({ taze }) => !taze)) {
     const i = el.findIndex(({ taze }) => !taze);
@@ -266,66 +231,50 @@ function fazlayiYak(el, kul, altin) {
   }
 }
 
-/** Çekmece doluysa harf duman olup gider. */
 function kuleAt(kul, harf) {
   if (kul.length < KUL_SINIRI) kul.push(harf);
 }
 
-// ---------- Bölüm ----------
-
 const baslangicAtisi = (altinUzunlugu) => altinUzunlugu + 7;
-// Her bölümün hedefi kendi toplarına göre: altını bulduktan sonra da kelime yazan oyuncunun ortalamasının biraz altı (denge.js).
 const HEDEFLER = [
   160, 180, 250, 170, 190, 190, 370, 220, 250, 220, 320, 270, 310, 190, 460, 200, 400, 270, 290, 220, 490, 240, 660, 480,
   410, 360, 300, 390, 510, 350,
 ];
 const hedefPuan = (bolum) => HEDEFLER[bolum - 1];
 const GUNLUK_HEDEF = 170;
-/** Altın kelimeyi bulan, kalan atışlarını kullanabilir ya da bitirip her biri için puan alabilir. */
 const kalanAtisOdulu = (kalanAtis) => KALAN_ATIS_BONUSU * kalanAtis;
 
-/** Bölümü geçemeyen takılıp kalmasın: 3. denemede altın kelimenin ilk harfi, 5. denemede ilk ikisi açılır. */
 function yardimHarfSayisi(deneme) {
   if (deneme >= 5) return 2;
   return deneme >= 3 ? 1 : 0;
 }
 
-/** Üç yıldızın hangileri alındı? Altını erken bulanın külü az olur, onun için ikinci yol var. */
 function yildizlar({ puan, hedef, buldu, kulKelimesi, altinAtisi }) {
   return [puan >= hedef, buldu, kulKelimesi.length >= KUL_YILDIZI_UZUNLUGU || (buldu && altinAtisi >= USTALIK_ATISI)];
 }
 
-// ---------- Süreli bölümler ----------
-
-/** İlk 9 bölüm süresizdir. 10. bölümden başlayarak her 5. bölümde atış yapmak için bu kadar saniye var. Süresizse 0. */
 const bolumSuresi = (bolum) => (bolum >= 10 && bolum % 5 === 0 ? 300 : 0);
 
-// ---------- Oyun parası ve mağaza ----------
-
-const HEDEF_JETONU = 20; // hedef puan ilk kez geçilince
-const TEKRAR_JETONU = 5; // hedefi daha önce geçilmiş bölümde yine geçilince
-const EN_COK_JETON = 36 ** 3 - 1; // kayıt kodunda üç haneye sığsın
+const HEDEF_JETONU = 20;
+const TEKRAR_JETONU = 5;
+const EN_COK_JETON = 36 ** 3 - 1;
 const MAGAZA = { atis: { fiyat: 20, adet: 2 }, ipucu: { fiyat: 30 } };
 
-/** Oyun bitince kazanılan jeton. enIyi: bu oyundan önceki en iyi puan. */
 function hedefJetonu(puan, hedef, enIyi = 0) {
   if (puan < hedef) return 0;
   return enIyi >= hedef ? TEKRAR_JETONU : HEDEF_JETONU;
 }
 
-/** Para gelmeden önce oynayanlar geçtikleri hedeflerin jetonunu alır. */
 function baslangicParasi(ilerleme) {
   const gecilen = HEDEFLER.filter((hedef, i) => tamSayi(ilerleme?.[i + 1]?.p) >= hedef).length;
   return { k: gecilen * HEDEF_JETONU, h: 0 };
 }
 
-/** Para: { k: bugüne kadar kazanılan, h: harcanan }. İkisi de sadece artar, birleştirmek kolay olur. */
 function paraTemizle(para) {
   const k = tamSayi(para?.k, EN_COK_JETON);
   return { k, h: tamSayi(para?.h, k) };
 }
 
-/** Büyükler kalır: eski kodu geri yüklemek harcanan jetonu geri getirmez. */
 function paraBirlestir(a, b) {
   const [x, z] = [paraTemizle(a), paraTemizle(b)];
   return paraTemizle({ k: Math.max(x.k, z.k), h: Math.max(x.h, z.h) });
@@ -333,7 +282,6 @@ function paraBirlestir(a, b) {
 
 const bakiye = ({ k, h }) => k - h;
 
-/** Bu ürün şimdi alınabilir mi? Alınabiliyorsa null, yoksa nedenini döndürür. */
 function satinAlmaEngeli(urun, { jeton, gunluk, avda, alinan, sureBitti, buldu, ipucuVar, kapaliYuva }) {
   if (gunluk) return "gunluk";
   if (!avda) return "bitti";
@@ -344,21 +292,15 @@ function satinAlmaEngeli(urun, { jeton, gunluk, avda, alinan, sureBitti, buldu, 
   return jeton < MAGAZA[urun].fiyat ? "jeton" : null;
 }
 
-// ---------- Günün oyunu ----------
-
-/** Yerel tarihe göre günün numarası: 23 Aralık 2026 = 1 */
 function gunNumarasi(tarih) {
   const bugun = Date.UTC(tarih.getFullYear(), tarih.getMonth(), tarih.getDate());
   return Math.round((bugun - Date.UTC(2026, 11, 23)) / 86400000) + 1;
 }
 
-/** Kelimeler bitince başa döner. */
 const gununSirasi = (gun, adet) => (((gun - 1) % adet) + adet) % adet;
 
-/** O günün top dizilişi. Kelimeler başa dönse bile diziliş farklı olur. */
 const gunlukKur = (gun, altin) => bolumKur(1000 + gun, altin);
 
-/** Günün oyunu bitince seriyi günceller. Aynı gün ya da eski bir gün ikinci kez sayılmaz. */
 function seriGuncelle(eski, gun, yildizSayisi, puan) {
   const seri = { seri: 0, rekor: 0, oyun: 0, son: null, ...eski };
   if (seri.son !== null && gun <= seri.son) return seri;
@@ -370,19 +312,14 @@ function seriGuncelle(eski, gun, yildizSayisi, puan) {
   return seri;
 }
 
-// ---------- Kaydı birleştirme ve taşıma ----------
-
 const tamSayi = (deger, enCok = 1e6) => (Number.isFinite(deger) && deger > 0 ? Math.min(enCok, Math.floor(deger)) : 0);
 
-/** Bir bölümün ilerlemesi: { y: yıldız, p: en iyi puan, d: deneme sayısı, g: bölüm geçildi mi } */
 function ilerlemeTemizle(kayit) {
   const y = tamSayi(kayit?.y, 3);
-  // Eski kayıtlarda g yoktu, bir yıldız yetiyordu. Açılmış bölümler geri kilitlenmesin.
   const g = typeof kayit?.g === "boolean" ? kayit.g : y > 0;
   return { y, g, p: tamSayi(kayit?.p), d: tamSayi(kayit?.d) || (kayit ? 1 : 0) };
 }
 
-/** İki kaydın her bölümde iyi olanını alır. Hiçbir ilerleme kaybolmaz. */
 function ilerlemeBirlestir(a, b, bolumSayisi) {
   const sonuc = {};
   for (let bolum = 1; bolum <= bolumSayisi; bolum++) {
@@ -395,7 +332,6 @@ function ilerlemeBirlestir(a, b, bolumSayisi) {
   return sonuc;
 }
 
-/** Daha yeni gün oynanmış seri geçerlidir, rekorun büyüğü kalır. */
 function seriBirlestir(a, b) {
   const gecerli = (s) => s && Number.isInteger(s.seri) && Number.isInteger(s.son);
   if (!gecerli(a)) return gecerli(b) ? b : null;
@@ -419,7 +355,6 @@ const kodKontrolu = (metin) =>
     2,
   );
 
-/** İlerlemeyi mesajla gönderilebilecek kısa bir koda çevirir: KOZ2-(bölümler)-(seri)-(para)-(kontrol) */
 function kayitKoduYap(ilerleme, seri, para, bolumSayisi) {
   let son = 0;
   for (let bolum = 1; bolum <= bolumSayisi; bolum++) if (ilerleme?.[bolum]) son = bolum;
@@ -434,7 +369,6 @@ function kayitKoduYap(ilerleme, seri, para, bolumSayisi) {
   return `KOZ2-${govde}-${kodKontrolu(govde)}`.toUpperCase();
 }
 
-/** Kodu çözer. Eksik ya da hatalı kopyalanmışsa null döner. Para gelmeden önceki KOZ1 kodları da geçerlidir. */
 function kayitKoduCoz(kod, bolumSayisi) {
   const metin = String(kod).replace(/\s/g, "").toLowerCase();
   const eslesme = /^(?:koz1-([0-9a-z]*-[0-9a-z]*)|koz2-([0-9a-z]*-[0-9a-z]*-[0-9a-z]{6}))-([0-9a-z]{2})$/.exec(metin);
