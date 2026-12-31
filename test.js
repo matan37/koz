@@ -57,15 +57,13 @@ function altinIcinAtis(kur, altin) {
         (h) => el.filter((e) => e === h).length < [...altin].filter((a) => a === h).length,
       );
       const degeri = (top) => {
-        const kalan = toplar.filter((t) => t !== top);
-        const gelen = [top, ...M.kopanToplar(kalan)];
+        const gelen = M.dusenToplar(toplar, top);
         return gelen.filter((t) => eksik.includes(t.harf)).length * 3 + gelen.length * 0.3 + rastgele() * 2;
       };
       const top = [...vurulan].map((t) => [degeri(t), t]).sort((a, b) => b[0] - a[0])[0][1];
-      toplar = toplar.filter((t) => t !== top);
-      const kopan = M.kopanToplar(toplar);
-      toplar = toplar.filter((t) => !kopan.includes(t));
-      el.push(top.harf, ...kopan.map((t) => t.harf));
+      const dusen = M.dusenToplar(toplar, top);
+      toplar = toplar.filter((t) => !dusen.includes(t));
+      el.push(...dusen.map((t) => t.harf));
       atis++;
     }
     if (M.kurulabilir(altin, el)) enAz = Math.min(enAz, atis);
@@ -73,9 +71,87 @@ function altinIcinAtis(kur, altin) {
   return enAz;
 }
 
+test("bomba ve joker harf dizilişini bozmaz, altın kelimenin harflerine dokunmaz", () => {
+  ALTIN_KELIMELER.forEach((altin, i) => {
+    const bolum = i + 1;
+    const eski = M.bolumKur(bolum, altin);
+    const yeni = M.bolumKur(bolum, altin, true);
+    assert.deepEqual(yeni, M.bolumKur(bolum, altin, true));
+    const sayi = { bomba: yeni.filter((t) => t.bomba).length, joker: yeni.filter((t) => t.harf === M.JOKER).length };
+    assert.deepEqual(sayi, M.ozelTopSayisi(bolum), `bölüm ${bolum}`);
+    if (bolum < 5) assert.deepEqual(yeni, eski);
+    yeni.forEach((top, j) => {
+      assert.equal(top.id, eski[j].id);
+      assert.ok(top.harf === M.JOKER || top.harf === eski[j].harf);
+      assert.ok(!(top.halkali && (top.bomba || top.harf === M.JOKER)));
+    });
+    assert.ok(
+      M.kurulabilir(
+        altin,
+        yeni.map((t) => t.harf),
+      ),
+    );
+  });
+});
+
+test("bomba komşularını, yanındaki bombayı ve boşta kalanları düşürür", () => {
+  const [a, b, c, d, uzak] = [
+    { satir: 0, sutun: 0 },
+    { satir: 1, sutun: 0, bomba: true },
+    { satir: 2, sutun: 1, bomba: true },
+    { satir: 3, sutun: 1 },
+    { satir: 0, sutun: 6 },
+  ];
+  const toplar = [a, b, c, d, uzak];
+  const dusen = M.dusenToplar(toplar, b);
+  assert.equal(dusen[0], b);
+  assert.deepEqual(new Set(dusen), new Set([a, b, c, d]));
+  assert.equal(dusen.length, 4);
+  assert.deepEqual(M.dusenToplar(toplar, uzak), [uzak]);
+});
+
+test("combo: isabette artar, 3 kattan fazla olmaz, bilinmeyen harfi ele vermez", () => {
+  const sade = { harf: "k" };
+  assert.equal(M.isabetliMi([sade], new Set()), false);
+  assert.equal(M.isabetliMi([sade], new Set("k")), true);
+  assert.equal(M.isabetliMi([{ harf: "k", halkali: true }], new Set()), true);
+  assert.equal(M.isabetliMi([sade, sade], new Set()), true);
+  assert.deepEqual([0, 1, 2, 3, 9].map(M.comboCarpani), [1, 1, 2, 3, 3]);
+});
+
+test("rozet bir kez verilir, eski ilerlemeden de anlaşılır", () => {
+  const adlar = (durum, alinan = []) => M.yeniRozetler(durum, alinan).map(({ id }) => id);
+  assert.deepEqual(adlar({}), []);
+  assert.deepEqual(adlar(M.gecmisDurum(undefined, undefined)), []);
+  assert.deepEqual(adlar({ uzunluk: 8 }), ["harf7", "harf8"]);
+  assert.deepEqual(adlar({ uzunluk: 8 }, ["harf7"]), ["harf8"]);
+  const eski = M.gecmisDurum({ 1: { y: 3, p: 510, d: 1 }, 2: { y: 0, p: 9, d: 1, g: false } }, { seri: 3, rekor: 90 });
+  assert.deepEqual(adlar(eski), ["altin", "puan500", "yildiz3", "seri3"]);
+  assert.deepEqual(M.rozetBirlestir(["seri3", "uydurma"], ["altin", "seri3"]), ["altin", "seri3"]);
+  assert.deepEqual(M.rozetBirlestir("bozuk", null), []);
+});
+
+test("meydan okuma linki gidip gelir, bozuk link yok sayılır", () => {
+  for (const m of [
+    { bolum: 7, gun: null, puan: 465 },
+    { bolum: null, gun: 9, puan: 210 },
+  ])
+    assert.deepEqual(M.meydanCoz(M.meydanYaz(m), 30), m);
+  for (const cop of [null, undefined, "", "7", "31-100", "0-5", "7-0", "7-1e9", "g-5", "<b>-1"])
+    assert.equal(M.meydanCoz(cop, 30), null, String(cop));
+});
+
+test("el dolunca joker yanmaz", () => {
+  const el = [...taze("çilekzzzzzzzzzzz"), { harf: M.JOKER, taze: true }];
+  const kul = [];
+  M.fazlayiYak(el, kul, "çilek");
+  assert.equal(el.length, M.EL_SINIRI);
+  assert.ok(el.some(({ harf }) => harf === M.JOKER) && !kul.includes(M.JOKER));
+});
+
 test("her bölümün altın kelimesi verilen atışla toplanabilir", () => {
   ALTIN_KELIMELER.forEach((altin, i) => {
-    const gereken = altinIcinAtis(() => M.bolumKur(i + 1, altin), altin);
+    const gereken = altinIcinAtis(() => M.bolumKur(i + 1, altin, true), altin);
     assert.ok(gereken <= M.baslangicAtisi(altin.length), `bölüm ${i + 1}: ${gereken} atış gerekiyor`);
   });
 });
@@ -104,8 +180,9 @@ test("tavana bağı kopan toplar düşer", () => {
 test("puan dökümü: harf, kelime, altın, kalan atış ve kül ayrı ayrı toplanır", () => {
   const oyun = { toplanan: [..."kalemğ"], kelimeler: ["kale", "kalem"], altin: "kalem", atis: 3, avBitti: false, kulKelimesi: "" };
   const { toplam, ...parcalar } = M.puanDokumu(oyun);
-  assert.deepEqual(parcalar, { harf: 14, kelime: 8 + 18, altin: 50, kalanAtis: 0, kul: 0 });
+  assert.deepEqual(parcalar, { harf: 14, combo: 0, kelime: 8 + 18, altin: 50, kalanAtis: 0, kul: 0 });
   assert.equal(toplam, 90);
+  assert.equal(M.puanDokumu({ ...oyun, comboPuani: 12 }).toplam, 102);
   assert.equal(M.puanDokumu({ ...oyun, avBitti: true, kulKelimesi: "kül" }).toplam, 90 + 15 + 5);
   assert.equal(M.puanDokumu({ ...oyun, kelimeler: ["kale"], avBitti: true }).toplam, 14 + 8);
 });
@@ -215,13 +292,15 @@ test("ilerleme kodu gidip aynen geri gelir, hatalı kod kabul edilmez", () => {
   };
   const seri = { seri: 12, rekor: 300, oyun: 40, son: 55 };
   const para = { k: 260, h: 50 };
-  const kod = M.kayitKoduYap(ilerleme, seri, para, 30);
-  assert.deepEqual(M.kayitKoduCoz(kod, 30), { ilerleme, seri, para });
-  assert.deepEqual(M.kayitKoduCoz(`  ${kod.toLowerCase()}\n`, 30), { ilerleme, seri, para });
-  assert.deepEqual(M.kayitKoduCoz(M.kayitKoduYap(undefined, undefined, undefined, 30), 30), {
+  const rozetler = ["altin", "bolum30"];
+  const kod = M.kayitKoduYap(ilerleme, seri, para, rozetler, 30);
+  assert.deepEqual(M.kayitKoduCoz(kod, 30), { ilerleme, seri, para, rozetler });
+  assert.deepEqual(M.kayitKoduCoz(`  ${kod.toLowerCase()}\n`, 30), { ilerleme, seri, para, rozetler });
+  assert.deepEqual(M.kayitKoduCoz(M.kayitKoduYap(undefined, undefined, undefined, undefined, 30), 30), {
     ilerleme: {},
     seri: null,
     para: { k: 0, h: 0 },
+    rozetler: [],
   });
   for (let i = 5; i < kod.length; i++) {
     const bozuk = kod.slice(0, i) + (kod[i] === "A" ? "B" : "A") + kod.slice(i + 1);
@@ -240,6 +319,20 @@ test("para gelmeden önce alınmış KOZ1 kodu hâlâ yüklenir, geçilen hedefl
     },
     seri: { seri: 12, rekor: 300, oyun: 40, son: 55 },
     para: { k: 40, h: 0 },
+    rozetler: [],
+  });
+});
+
+test("rozetlerden önce alınmış KOZ2 kodu hâlâ yüklenir", () => {
+  assert.deepEqual(M.kayitKoduCoz("KOZ2-75U212I300006XC1-0C8C1401J-07801E-IG", 30), {
+    ilerleme: {
+      1: { y: 3, g: true, p: 210, d: 2 },
+      2: { y: 1, g: false, p: 90, d: 3 },
+      4: { y: 2, g: true, p: 1200, d: 1 },
+    },
+    seri: { seri: 12, rekor: 300, oyun: 40, son: 55 },
+    para: { k: 260, h: 50 },
+    rozetler: [],
   });
 });
 
