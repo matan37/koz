@@ -50,6 +50,11 @@
 
 <div align="center"><img src="gorseller/manzaralar.webp" width="100%" alt="Oyundan beş 3D bölüm: orman, kar, bambu, çiftlik ve uzay"></div>
 
+- 👆 **Oynayarak öğren:** İlk oyunda ipuçları adım adım gösterir, kural okumak gerekmez.
+- ⚔️ **Meydan oku:** Puanını linkle gönder, arkadaşın aynı toplarla seni geçmeye çalışsın.
+- 🔥 **Combo:** Üst üste isabetli atışlarda harf puanı 3 katına kadar çıkar.
+- 💣 **Özel toplar:** Bomba komşularını düşürür, joker istediğin harf olur.
+- 🏅 **Rozetler:** 15 rozet, hepsi jeton kazandırır.
 - 🧊 **3D manzaralar:** Gölge, yansıma, sis ve tüylü hayvanlar. Hepsi tarayıcıda, kütüphanesiz çizilir.
 - 🎭 **Arkada hayat var:** Şehirde ağ atan kahraman, karda kızakla kayan adam, çiftlikte el sallayan çiftçi, bambudan kayan panda. Çay bardağını, bıyıklı amcayı ve ağaçta kalan kediyi de ara.
 - 📱 **Cihazına uyar:** Zayıf cihazda görüntü kalitesini kendisi düşürür, 3D açılamazsa oyun 2D sürer.
