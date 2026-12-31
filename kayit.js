@@ -1,7 +1,5 @@
-// Kaydın tutulduğu yer: oyuncunun tarayıcısı.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Kayit = (() => {
-  const bellek = {}; // tarayıcı kayda izin vermezse oyun yine de çalışsın
+  const bellek = {};
 
   const tarayiciTutuyor = (() => {
     try {
@@ -28,11 +26,9 @@ const Kayit = (() => {
     try {
       localStorage.setItem(anahtar, JSON.stringify(deger));
     } catch {
-      // Kayıt kapalı ya da dolu: bellekteki kopya yeter.
     }
   }
 
-  /** "tarayici" ya da "yok" */
   const nerede = () => (tarayiciTutuyor ? "tarayici" : "yok");
 
   return { oku, yaz, nerede };
