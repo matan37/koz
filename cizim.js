@@ -17,7 +17,7 @@ const Sahne = (() => {
 
   const tuval = document.getElementById("tuval");
   const g = tuval.getContext("2d");
-  const olcu = { en: 0, boy: 0, birim: 40, sol: 0, ust: 0 };
+  const olcu = { en: 0, boy: 0, birim: 40, sol: 0, ust: 0, yogunluk: 1 };
   let sonGorunum = null;
   // Vuruş anında kısa donma ve kamera sarsıntısı. Kararı his.js verir.
   const his = createActionFeel();
@@ -36,6 +36,7 @@ const Sahne = (() => {
     tuval.width = Math.round(kutu.width * yogunluk);
     tuval.height = Math.round(kutu.height * yogunluk);
     g.setTransform(yogunluk, 0, 0, yogunluk, 0, 0);
+    olcu.yogunluk = yogunluk;
     olcu.en = kutu.width;
     olcu.boy = kutu.height;
     olcu.birim = Math.min(olcu.en / SUTUN, olcu.boy / YUKSEKLIK);
@@ -92,8 +93,12 @@ const Sahne = (() => {
     if (yok) renk = RENK.yok;
     else if (bilinenler.has(top.harf)) renk = RENK.bilinen;
     daire(x + b * 0.05, y + b * 0.07, yaricap, RENK.golge);
-    daire(x, y, yaricap, renk);
-    if (top.halkali) {
+    const resim = Gorsel3D.top(renk, Boolean(top.halkali), yaricap * olcu.yogunluk);
+    if (resim) {
+      const r = yaricap * Gorsel3D.TOP_BOLGE;
+      g.drawImage(resim, x - r, y - r, r * 2, r * 2);
+    } else daire(x, y, yaricap, renk);
+    if (top.halkali && !resim) {
       halka(x, y, yaricap, b * 0.085, RENK.demir);
       halka(x, y, yaricap - b * 0.015, b * 0.05, RENK.altin);
     }
@@ -123,13 +128,18 @@ const Sahne = (() => {
     g.restore();
   }
 
-  function sobaCiz({ aci, atis, kulSayisi }) {
+  /** 3D soba parçasını, tabanının ortası (x, y) olacak şekilde çizer. 3D yoksa false döner. */
+  function parcaCiz(ad, x, y) {
     const b = olcu.birim;
-    const x = X(NAMLU.x);
-    // Boru, nişan açısına döner
-    g.save();
-    g.translate(x, Y(NAMLU.y + 0.25));
-    g.rotate(Math.PI / 2 - aci);
+    const parca = Gorsel3D.soba(ad, b * olcu.yogunluk);
+    if (!parca) return false;
+    const [sol, alt, sag, ust] = parca.bolge;
+    g.drawImage(parca.resim, x + sol * b, y - ust * b, (sag - sol) * b, (ust - alt) * b);
+    return true;
+  }
+
+  function boruCiz() {
+    const b = olcu.birim;
     const parlaklik = g.createLinearGradient(-b * 0.3, 0, b * 0.3, 0);
     parlaklik.addColorStop(0, "#1f1a1c");
     parlaklik.addColorStop(0.35, "#75686d");
@@ -138,14 +148,26 @@ const Sahne = (() => {
     g.fillRect(-b * 0.27, -b * 0.75, b * 0.54, b);
     g.fillStyle = RENK.demirAcik;
     g.fillRect(-b * 0.34, -b * 0.8, b * 0.68, b * 0.16);
+  }
+
+  function sobaCiz({ aci, atis, kulSayisi }) {
+    const b = olcu.birim;
+    const x = X(NAMLU.x);
+    // Boru, nişan açısına döner
+    g.save();
+    g.translate(x, Y(NAMLU.y + 0.25));
+    g.rotate(Math.PI / 2 - aci);
+    if (!parcaCiz("boru", 0, 0)) boruCiz();
     g.restore();
     // Soba ve kalan atış
-    kutu(x - b * 1.5, Y(7.25), b * 3, b * 0.9, [b * 0.3, b * 0.3, 0, 0], RENK.demir);
-    kutu(x - b * 1.3, Y(7.4), b * 2.6, b * 0.52, 6, "#5e1d10");
+    if (!parcaCiz("govde", x, Y(8.05))) {
+      kutu(x - b * 1.5, Y(7.25), b * 3, b * 0.9, [b * 0.3, b * 0.3, 0, 0], RENK.demir);
+      kutu(x - b * 1.3, Y(7.4), b * 2.6, b * 0.52, 6, "#5e1d10");
+    }
     const boy = Math.max(14, b * 0.36);
     yaziYaz(`${atis} atış`, x, Y(7.67), boy, atis && atis <= 2 ? RENK.altin : "#fff"); // son atışlar sarı yanar
     // Kül kovası, harf geldikçe tepesi yükselir
-    kutu(X(5.75), Y(7.3), b * 2.05, b * 0.85, [6, 6, 0, 0], RENK.demir);
+    if (!parcaCiz("kova", X(6.775), Y(8.05))) kutu(X(5.75), Y(7.3), b * 2.05, b * 0.85, [6, 6, 0, 0], RENK.demir);
     if (kulSayisi) {
       const doluluk = Math.min(1, kulSayisi / KUL_SINIRI);
       g.beginPath();
@@ -158,7 +180,10 @@ const Sahne = (() => {
 
   function hayvanCiz({ hayvan }) {
     const ziplama = Math.abs(Math.sin(efekt.sevinc * Math.PI * 2)) * 0.35;
-    Hayvanlar.ciz(g, hayvan, X(1.2), olcu.boy + olcu.birim * (0.05 - ziplama), olcu.birim * 2.05);
+    const [x, y, boy] = [X(1.2), olcu.boy + olcu.birim * (0.05 - ziplama), olcu.birim * 2.05];
+    const kabartma = Gorsel3D.hayvan(hayvan, boy * olcu.yogunluk);
+    if (kabartma) g.drawImage(kabartma.resim, x + kabartma.x * boy, y + kabartma.y * boy, kabartma.en * boy, kabartma.en * boy);
+    else Hayvanlar.ciz(g, hayvan, x, y, boy);
   }
 
   function efektleriCiz(gorunum) {
@@ -213,6 +238,7 @@ const Sahne = (() => {
       }
       function adim(simdi) {
         if (sonlandi) return;
+        Gorsel3D.duraklat();
         const t = Math.min(1, Math.max(0, (his.actor("sahne", simdi).time - basla) / sure));
         kare(t);
         ciz();

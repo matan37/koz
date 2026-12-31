@@ -91,6 +91,14 @@ canvas:focus-visible {
   position: relative;
   z-index: 1;
 }
+/* 3D manzara 2D olanın tam üstünde belirir */
+#duvar > #arka3d {
+  position: absolute;
+  z-index: 0;
+  opacity: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
 /* Piksel efektleri her şeyin önünde oynar, dokunuşları engellemez */
 #duvar > #pikseller {
   position: absolute;

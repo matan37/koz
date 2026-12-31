@@ -417,6 +417,7 @@ const Manzara = (() => {
     golge.addColorStop(1, "#00000000");
     ana.fillStyle = golge;
     ana.fillRect(0, 0, W, H * 0.4);
+    Gorsel3D.manzara(tuval, sira, tema(sira)); // hazır olunca bunun üstüne belirir
   }
 
   return { ciz, tema };

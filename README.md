@@ -50,6 +50,7 @@
 
 <div align="center"><img src="gorseller/manzaralar.png" width="100%" alt="Oyundan beş farklı bölüm"></div>
 
+- 🧊 **3D manzaralar:** Çay bardağı, bıyıklı amca, ağaçta kalan kedi, bambudan kayan panda ve daha fazlası. Zayıf cihazda kendini azaltır, 3D açılamazsa oyun 2D sürer.
 - 📒 **Kelime defteri:** Yazdığın her kelime, puanıyla birlikte listede durur.
 - 📅 **Günün oyunu:** Herkese aynı toplar, tek hak. Serini bozma.
 - 🪙 **Jeton ve mağaza:** Hedef puanı geçtikçe jeton kazan, ekstra atış ya da ipucu al. Gerçek para yok.
@@ -95,6 +96,10 @@ node denge.js    # zorluk simülasyonu
 | `ses-kiti.js` | Ses motoru |
 | `hayvanlar.js` | 30 hayvanın çizimi |
 | `arkaplan.js` | 30 manzaranın çizimi |
+| `motor3d.js` | 3D motoru: ışık, gölge, yansıma, tüy, sis, parlama (WebGL2, kütüphanesiz) |
+| `modeller3d.js` | 3D karakterler ve eşyalar |
+| `sahneler3d.js` | 30 bölümün 3D sahnesi |
+| `gorsel3d.js` | 3D'yi oyuna bağlar, kaliteyi cihaza göre ayarlar (`?kalite=0..3` ile denenir) |
 | `kayit.js` | İlerlemeyi tarayıcıda saklama |
 | `kelimeler.js` | Altın kelimeler ve günün kelimeleri (şifreli) |
 | `sozluk.js` | Kabul edilen kelimeler |
