@@ -33,11 +33,13 @@
     <button id="ses"></button>
     <button id="yardim" aria-label="Nasıl oynanır?">?</button>
   </header>
-  <div class="altin"><span>Altın kelime<b id="sure" role="timer" hidden></b></span><div id="yuvalar"></div></div>
+  <div class="altin"><span><b id="combo" hidden></b><i>Altın kelime</i><b id="sure" role="timer" hidden></b></span><div id="yuvalar"></div></div>
   <p id="ipucu" role="status" aria-live="polite"></p>
   <div id="sahne">
     <canvas id="tuval" tabindex="0" aria-label="Harf topları. Sol ve sağ okla nişan al, boşlukla ateş et."></canvas>
+    <div id="parmak" aria-hidden="true" hidden></div>
   </div>
+  <div id="rozetBildirimi" role="status" aria-live="polite"></div>
 </div>
 
 <div class="alt">
@@ -61,11 +63,12 @@
     <div id="puan"></div>
     <button id="dokumAc">Kelimelerim ve puanlarım</button>
     <ul id="yildiz"></ul>
+    <p id="meydanSonucu" hidden></p>
     <p id="kazanc" hidden></p>
     <p id="ozet"></p>
     <div class="dugmeler">
       <button id="tekrar">Tekrar dene</button>
-      <button id="paylas">Sonucu kopyala</button>
+      <button id="paylas">Meydan oku</button>
       <button id="sonraki" class="ana">Sonraki bölüm</button>
     </div>
   </div>
@@ -73,8 +76,13 @@
 
 <dialog id="kural" aria-labelledby="kuralBaslik">
   <h2 id="kuralBaslik" tabindex="-1" autofocus style="outline:0">Vur, topla, kelime kur</h2>
+  <button id="dersiAc">Oynayarak öğren</button>
   <h3>Harf vur</h3>
   <p>Parmağını sürükleyip nişan al, bırakınca ateş eder. Vurduğun harf eline düşer ve üstündeki puanı hemen kazandırır. Duvardan sektirebilirsin. Tavana bağı kopan harfler de bedavaya eline gelir.</p>
+  <h3>Combo yap</h3>
+  <p>Halkalı ya da sarı bir topu vurmak ve tek atışta birden çok harf düşürmek isabettir. Üst üste 2. isabette harf puanın 2 katı, 3. isabetten sonra 3 katı olur. Tek başına sade bir top vurunca ya da boşa atınca combo sıfırlanır.</p>
+  <h3>Özel toplar</h3>
+  <p>Fitilli koyu top bombadır: vurunca komşularını da düşürür, 5. bölümden sonra çıkar. Yıldızlı mor top jokerdir: eline gelince dokun, istediğin harfi seç. 6. bölümden sonra çıkar.</p>
   <h3>Kelime kur</h3>
   <p>Harflere dokunup kelime yap, Onayla'ya bas. Puan, harf puanlarının toplamı × (uzunluk − 2). Yani uzun kelime çok kazandırır. Elinde kalan harflerle yazabildiğin kadar yeni kelime yaz, hepsi tam puan verir. Aynı kelime iki kez olmaz.</p>
   <p>İlk kez kullandığın 5 harfle kurulan kelime +1 atış, 6 harfle +2 atış verir, böyle artar. Yazdığın kelimeleri ve puanlarını görmek için üstteki puana dokun.</p>
@@ -86,6 +94,8 @@
   <p>Bölümü geçmek için altın kelimeyi bulman gerekir. Bulamazsan aynı bölümü tekrar oynarsın. 3. denemede ilk harfi, 5. denemede ilk iki harfi hediye ederiz.</p>
   <h3>Jeton kazan, mağazada harca</h3>
   <p>Bir bölümün hedef puanını ilk kez geçince 20, sonra her geçişinde 5 jeton kazanırsın. Günün oyununun hedefi de 20 jeton verir. Mağazada ekstra atış ya da altın kelimenin bir harfini alırsın. Her denemede tek bir şey alınır, günün oyununda mağaza kapalıdır.</p>
+  <h3>Rozet topla, meydan oku</h3>
+  <p>Rozetler jeton kazandırır, listesi Bölüm düğmesinde. Oyun bitince Meydan oku'ya bas: arkadaşın linki açar, aynı toplarla senin puanını geçmeye çalışır.</p>
   <h3>Süreli bölümler</h3>
   <p>10, 15, 20, 25 ve 30. bölümlerde atışlarını 5 dakikada yapman gerekir. Süre ilk atışınla başlar, bir pencere açınca durur. Bitince atışların biter ama elindeki harflerle kelime yazmaya devam edersin.</p>
   <h3>Külden kelime çıkar</h3>
@@ -116,9 +126,40 @@
   <button class="kapat">Kapat</button>
 </dialog>
 
+<dialog id="renkDersi" aria-labelledby="renkBaslik">
+  <h2 id="renkBaslik" tabindex="-1" autofocus style="outline:0">Renkler ipucu verir</h2>
+  <div id="renkOrnek" class="mini"></div>
+  <ul id="renkAnlami"></ul>
+  <p>Yeşil ve sarılar eline geri döner, onlarla yeni kelimeler yazabilirsin.</p>
+  <button class="kapat">Anladım</button>
+</dialog>
+
+<dialog id="jokerSec" aria-labelledby="jokerBaslik">
+  <h2 id="jokerBaslik" tabindex="-1" autofocus style="outline:0">Joker hangi harf olsun?</h2>
+  <div id="jokerHarfleri"></div>
+  <button class="kapat">Vazgeç</button>
+</dialog>
+
+<dialog id="meydan" aria-labelledby="meydanBaslik">
+  <h2 id="meydanBaslik" tabindex="-1" autofocus style="outline:0">Arkadaşın sana meydan okuyor!</h2>
+  <p id="meydanMetni"></p>
+  <p id="meydanUyari" hidden></p>
+  <div class="dugmeler">
+    <button class="vazgec">Vazgeç</button>
+    <button id="meydanKabul" class="ana">Kabul et</button>
+  </div>
+</dialog>
+
+<dialog id="rozetler" aria-labelledby="rozetBaslik">
+  <h2 id="rozetBaslik" tabindex="-1" autofocus style="outline:0">Rozetler</h2>
+  <ul id="rozetListesi"></ul>
+  <button class="kapat">Kapat</button>
+</dialog>
+
 <dialog id="bolumListesi" aria-labelledby="bolumBaslik">
   <h2 id="bolumBaslik" tabindex="-1" autofocus style="outline:0">Oyun seç</h2>
   <button id="gunluk"><b>Günün oyunu</b><span id="gunlukDurum"></span></button>
+  <button id="rozetlerAc"><b>Rozetler</b><span id="rozetSayisi"></span></button>
   <h3>Bölümler</h3>
   <div id="bolumler"></div>
   <h3>İlerlemen</h3>
