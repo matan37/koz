@@ -1,5 +1,6 @@
 // KÖZ'ün sesleri. Hepsi tarayıcıda üretilir, ses dosyası yoktur. Motor ses-kiti.js'te (Game-Anything).
 // Ses hiçbir bilgiyi tek başına taşımaz: sessiz oynayan da her şeyi ekranda görür.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Ses = (() => {
   const MODLAR = ["efekt", "hepsi", "kapali"];
   const kit = window.GAAudio?.create({ storageKey: "koz:ses-ayar", persist: false, volumes: { sfx: 0.5, music: 0.3, amb: 0.4 } });
