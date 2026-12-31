@@ -1,5 +1,6 @@
 // KÖZ'ün 3D motoru. Kütüphanesiz, düz WebGL2. Oyunu bilmez: ağ (mesh) alır, resim verir.
 // Kare sırası: gölge haritası -> ayna (düzlemsel yansıma) -> sahne -> sis ve ışık demeti -> parlama -> ton eşleme.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Motor3D = (() => {
   // ---------- Matris (sütun sıralı, 16 sayı) ----------
 
