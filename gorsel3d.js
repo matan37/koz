@@ -1,25 +1,20 @@
-// 3D görüntünün oyuna bağlandığı yer: manzara tuvali, 3D top, soba ve hayvan resimleri, kalite ayarı.
-// 3D açılamazsa (eski tarayıcı, zayıf cihaz, hata) hiçbir şey vermez ve oyun 2D çizimle sürer.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Gorsel3D = (() => {
   const { ag, T, isik } = Motor3D;
 
-  // Cihaz zorlandıkça aşağı inilir. 0: 3D kapalı.
   const BASAMAKLAR = [
     null,
     { yogunluk: 1.25, ornek: 2, golge: 1024, golgeOrnek: 8, yumusakGolge: false, hacim: 10, kil: 9, doku: 256, detay: 0.65 },
     { yogunluk: 1.5, ornek: 4, golge: 1536, golgeOrnek: 10, yumusakGolge: true, hacim: 14, kil: 14, doku: 512, detay: 0.85 },
     { yogunluk: 2, ornek: 4, golge: 2048, golgeOrnek: 16, yumusakGolge: true, hacim: 22, kil: 20, doku: 512, detay: 1 },
   ];
-  const TAM_SINIR = 18; // ms: bir kare bundan uzun sürerse yalnız hareketliler yenilenir
-  const HAFIF_SINIR = 27; // ms: o da uzun sürerse manzara hareketsiz durur
+  const TAM_SINIR = 18;
+  const HAFIF_SINIR = 27;
   const HIZLI = 11;
   const KARE_ARASI = 1000 / 30;
 
   const sakin = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const zorla = new URLSearchParams(location.search).get("kalite"); // deneme için: ?kalite=0..3
+  const zorla = new URLSearchParams(location.search).get("kalite");
 
-  // Kalite ilerlemeden ayrı durur, kayıt kodunu etkilemez.
   const AYAR = "koz:gorsel";
   function ayarOku() {
     try {
@@ -33,14 +28,13 @@ const Gorsel3D = (() => {
     try {
       localStorage.setItem(AYAR, JSON.stringify({ ...ayarOku(), ...yeni }));
     } catch {
-      // Kayıt kapalıysa her açılışta yeniden ölçülür.
     }
   }
 
   function ilkBasamak() {
     if (/^[0-3]$/.test(zorla || "")) return Number(zorla);
     const { k, acilis } = ayarOku();
-    if (acilis >= 2) return 0; // iki kez açılırken çöktü, bu cihazda 3D deneme
+    if (acilis >= 2) return 0;
     if (k >= 1 && k <= 3) return k;
     return (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2 ? 1 : 2;
   }
@@ -48,11 +42,11 @@ const Gorsel3D = (() => {
   let basamak = ilkBasamak();
   let motor = null;
   let tuval = null;
-  let istenen = null; // en son istenen manzara
-  let kurulan = null; // ekranda duran manzara
+  let istenen = null;
+  let kurulan = null;
   let hareketli = false;
-  let hafif = false; // sabit manzara hazır resimden gelir
-  let resimler = new Map(); // top, soba ve hayvan resimleri
+  let hafif = false;
+  let resimler = new Map();
   let durduruldu = 0;
   let calisiyor = false;
   let kurZamani;
@@ -67,7 +61,6 @@ const Gorsel3D = (() => {
     tuval = null;
     yenile();
   }
-  // Arka plandan dönünce bazı telefonlar tuvali boşaltır, son manzara yeniden çizilir
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && motor?.hazir() && kurulan) guvenle(() => motor.kare(performance.now() / 1000, hafif))();
   });
@@ -97,7 +90,6 @@ const Gorsel3D = (() => {
     if (!zorla) ayarYaz({ acilis: 0 });
   }
 
-  /** arkaplan.js 2D manzarayı çizdikten sonra çağırır. 3D hazır olunca onun üstüne belirir. */
   function manzara(arka, sira, tema) {
     if (!basamak) return;
     const kutu = arka.parentElement.getBoundingClientRect();
@@ -140,7 +132,6 @@ const Gorsel3D = (() => {
     const sure = hafif ? olc(true) : tam;
     Object.assign(kurulan, { tam, sure });
     if (!zorla) {
-      // Bir kez aşağı inen cihaz yeniden yukarı denenmez, iki basamak arasında gidip gelmesin
       const { indi } = ayarOku();
       if (sure > HAFIF_SINIR && basamak > 1) return basamakDegistir(basamak - 1, true);
       if (tam < HIZLI && basamak < 3 && !indi) return basamakDegistir(basamak + 1);
@@ -152,7 +143,6 @@ const Gorsel3D = (() => {
     tuval.style.opacity = 1;
     yenile();
   }
-  /** Bir karenin ortanca süresi (ms). İlk kare hazırlık içerir, ölçüme katılmaz. */
   function olc(hafifMi) {
     motor.kare(0, hafifMi);
     motor.bekle();
@@ -170,15 +160,12 @@ const Gorsel3D = (() => {
     kurManzara();
   }
 
-  // ---------- Hareket ----------
-
   let sonKare = 0;
   let sayac = { basla: 0, adet: 0 };
   function dongu(simdi) {
     if (!motor) return;
     requestAnimationFrame(dongu);
     if (!hareketli || kurulan?.sira !== istenen.sira) return;
-    // Toplar uçarken ve pencere açıkken ekran kartı oyuna kalsın
     if (simdi < durduruldu || document.querySelector("dialog[open]")) {
       sayac = { basla: 0, adet: 0 };
       return;
@@ -187,7 +174,6 @@ const Gorsel3D = (() => {
     const ara = simdi - sonKare;
     sonKare = simdi;
     guvenle(() => motor.kare(simdi / 1000, hafif))();
-    // Isınan telefon yavaşlarsa önce hafif kareye geçilir, yetmezse hareket durur
     if (ara > 400) sayac = { basla: simdi, adet: 0 };
     else if (++sayac.adet === 60) {
       if ((simdi - sayac.basla) / 60 > 62) hafif ? (hareketli = false) : (hafif = true);
@@ -196,9 +182,6 @@ const Gorsel3D = (() => {
   }
   const duraklat = () => (durduruldu = performance.now() + 120);
 
-  // ---------- Oyun parçalarının 3D resimleri ----------
-
-  /** Resim bir kez çizilir, sonra her karede hazır kullanılır. */
   function resim(anahtar, ciz) {
     if (!motor?.hazir() || kurulan?.sira !== istenen?.sira) return null;
     if (!resimler.has(anahtar)) {
@@ -212,7 +195,7 @@ const Gorsel3D = (() => {
     return resimler.get(anahtar);
   }
 
-  const TOP_BOLGE = 1.14; // resmin yarı genişliği, top yarıçapı cinsinden
+  const TOP_BOLGE = 1.14;
   function top(renk, halkali, yaricap) {
     const en = Math.max(8, Math.round(yaricap * 2 * TOP_BOLGE));
     return resim(`top ${renk} ${halkali} ${en}`, () => {
@@ -226,7 +209,6 @@ const Gorsel3D = (() => {
     });
   }
 
-  // Soba parçaları oyun birimiyle ölçülür (1 birim = bir top çapı).
   const DEMIR = { r: "#5a5054", p: 0.36, m: 0.8, d: 10, s: 1.2 };
   const PIRINC = { r: "#e0a84a", p: 0.22, m: 1 };
   const SOBA = {
@@ -268,9 +250,7 @@ const Gorsel3D = (() => {
     return r && { resim: r, bolge };
   }
 
-  // ----- Hayvan: 2D çizim şişirilip kabartma yapılır, üstüne tüy ekilir -----
-
-  const ALAN = { x: -12, y: -20, en: 124 }; // hayvanın 100 birimlik çizim alanından taşan kısım
+  const ALAN = { x: -12, y: -20, en: 124 };
   const TUY = { aslan: 0.045, koyun: 0.05, kurbaga: 0, kaplumbaga: 0, fok: 0, penguen: 0.012, fil: 0, ejderha: 0, ordek: 0.018, tavuk: 0.02, zurafa: 0.014, zebra: 0.014, inek: 0.014, kirpi: 0.03 };
 
   function kabart(cizim) {
@@ -281,7 +261,6 @@ const Gorsel3D = (() => {
     g.drawImage(cizim, 0, 0, N, N);
     const { data } = g.getImageData(0, 0, N, N);
     const dolu = (i) => data[i * 4 + 3] > 120;
-    // Poisson denklemi: kenarda sıfır, içeri doğru balon gibi yükselen yüzey
     let h = new Float32Array(N * N);
     for (let tur = 0; tur < 130; tur++)
       for (let y = 1; y < N - 1; y++)
@@ -334,7 +313,6 @@ const Gorsel3D = (() => {
         kil = kil.bitir();
       }
       const buyuk = motor.parca({ opak: opak.bitir(), kil, resim: cizim, bolge: [0, 0, 1, 1], en: en * 2, isik: { ortam: 0.35, gunesRenk: [1.15, 1.12, 1.05], dolgu: [0.42, 0.42, 0.45] } });
-      // İki kat büyük çizilip küçültülür: tüylerin ve kenarların tırtığı gider
       const c = document.createElement("canvas");
       c.width = c.height = en;
       const g = c.getContext("2d");
