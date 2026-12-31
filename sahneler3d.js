@@ -1,5 +1,6 @@
 // 30 bölümün 3D manzarası: 10 yer x 3 vakit. Yer adları arkaplan.js'teki YERLER ile aynıdır.
 // Kamera sabittir. Karakterler, topların arkasında kalmayacakları boş yere konur.
+// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Sahneler3D = (() => {
   const { T, isik, birimle, ag } = Motor3D;
   const { sin, cos, abs, hypot, max, min, floor, PI } = Math;
