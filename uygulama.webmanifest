@@ -1,6 +1,7 @@
 {
   "name": "KÖZ: Kelime oyunu",
   "short_name": "KÖZ",
+  "description": "Harfleri vur, kelime kur, gizli altın kelimeyi bul.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
