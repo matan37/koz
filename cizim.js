@@ -1,5 +1,3 @@
-// KÖZ'ün sahnesi: toplar, nişan çizgisi, soba, hayvan ve animasyonlar. Sadece çizer, kural bilmez.
-// © 2026 Mert Atan. Kullanım koşulları LICENSE dosyasında.
 const Sahne = (() => {
   const RENK = {
     demir: "#2c2629",
@@ -13,14 +11,13 @@ const Sahne = (() => {
     yazi: "#2b1a16",
     golge: "#0003",
   };
-  const YUKSEKLIK = 8.05; // sahnenin yüksekliği, top çapı cinsinden
+  const YUKSEKLIK = 8.05;
   const TOP_YARICAPI = 0.465;
 
   const tuval = document.getElementById("tuval");
   const g = tuval.getContext("2d");
   const olcu = { en: 0, boy: 0, birim: 40, sol: 0, ust: 0, yogunluk: 1 };
   let sonGorunum = null;
-  // Vuruş anında kısa donma ve kamera sarsıntısı. Kararı his.js verir.
   const his = createActionFeel();
   const sakin = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let efekt = { kivilcim: null, dusenler: [], parcalar: [], sevinc: 0 };
@@ -29,7 +26,6 @@ const Sahne = (() => {
   const Y = (y) => olcu.ust + y * olcu.birim;
   const yaziTipi = (boy) => `700 ${boy}px Rubik, system-ui, sans-serif`;
 
-  /** Ekran boyutu değişince çağrılır. Bir topun kaç piksel olacağını burada hesaplarız. */
   function olc() {
     const kutu = tuval.parentElement.getBoundingClientRect();
     if (!kutu.width || !kutu.height) return;
@@ -46,7 +42,6 @@ const Sahne = (() => {
     ciz();
   }
 
-  /** Ekrandaki noktayı namluya göre oyun birimine çevirir (y yukarı doğru artar). */
   function namluyaGore(ekranX, ekranY) {
     const kutu = tuval.getBoundingClientRect();
     return {
@@ -73,7 +68,7 @@ const Sahne = (() => {
   function kutu(x, y, en, boy, yaricap, renk) {
     g.beginPath();
     if (g.roundRect) g.roundRect(x, y, en, boy, yaricap);
-    else g.rect(x, y, en, boy); // eski tarayıcı: köşeler düz kalır
+    else g.rect(x, y, en, boy);
     g.fillStyle = renk;
     g.fill();
   }
@@ -109,7 +104,7 @@ const Sahne = (() => {
 
   function cerceveCiz() {
     const en = olcu.birim * SUTUN;
-    g.fillStyle = "#1c151859"; // manzara arkada kalsın, toplar öne çıksın
+    g.fillStyle = "#1c151859";
     g.fillRect(olcu.sol, 0, en, olcu.boy);
     g.fillStyle = RENK.demir;
     g.fillRect(olcu.sol - 6, 0, 6, olcu.boy);
@@ -129,7 +124,6 @@ const Sahne = (() => {
     g.restore();
   }
 
-  /** 3D soba parçasını, tabanının ortası (x, y) olacak şekilde çizer. 3D yoksa false döner. */
   function parcaCiz(ad, x, y) {
     const b = olcu.birim;
     const parca = Gorsel3D.soba(ad, b * olcu.yogunluk);
@@ -154,20 +148,17 @@ const Sahne = (() => {
   function sobaCiz({ aci, atis, kulSayisi }) {
     const b = olcu.birim;
     const x = X(NAMLU.x);
-    // Boru, nişan açısına döner
     g.save();
     g.translate(x, Y(NAMLU.y + 0.25));
     g.rotate(Math.PI / 2 - aci);
     if (!parcaCiz("boru", 0, 0)) boruCiz();
     g.restore();
-    // Soba ve kalan atış
     if (!parcaCiz("govde", x, Y(8.05))) {
       kutu(x - b * 1.5, Y(7.25), b * 3, b * 0.9, [b * 0.3, b * 0.3, 0, 0], RENK.demir);
       kutu(x - b * 1.3, Y(7.4), b * 2.6, b * 0.52, 6, "#5e1d10");
     }
     const boy = Math.max(14, b * 0.36);
-    yaziYaz(`${atis} atış`, x, Y(7.67), boy, atis && atis <= 2 ? RENK.altin : "#fff"); // son atışlar sarı yanar
-    // Kül kovası, harf geldikçe tepesi yükselir
+    yaziYaz(`${atis} atış`, x, Y(7.67), boy, atis && atis <= 2 ? RENK.altin : "#fff");
     if (!parcaCiz("kova", X(6.775), Y(8.05))) kutu(X(5.75), Y(7.3), b * 2.05, b * 0.85, [6, 6, 0, 0], RENK.demir);
     if (kulSayisi) {
       const doluluk = Math.min(1, kulSayisi / KUL_SINIRI);
@@ -201,7 +192,6 @@ const Sahne = (() => {
     g.globalAlpha = 1;
   }
 
-  /** gorunum: { toplar, bilinenler, yoklar, atis, kulSayisi, aci, nisanAliyor, yol, hayvan } */
   function ciz(gorunum = sonGorunum) {
     sonGorunum = gorunum;
     if (!gorunum || !olcu.en) return;
@@ -224,11 +214,9 @@ const Sahne = (() => {
     g.restore();
   }
 
-  /** Süre boyunca her karede kare(0..1) çağırır ve sahneyi yeniler. */
   function oynat(sure, kare) {
     return new Promise((bitti) => {
       const basla = his.actor("sahne", performance.now()).time;
-      // Sekme arka plana geçerse kareler durur. Oyun takılmasın diye bir de süre sınırı var.
       const sinir = setTimeout(sonlandir, sure + 400);
       let sonlandi = false;
       function sonlandir() {
@@ -250,7 +238,6 @@ const Sahne = (() => {
     });
   }
 
-  /** Tuvaldeki noktanın ekrandaki yeri. Piksel efektleri ayrı tuvalde oynar. */
   function ekranda(x, y) {
     const kutu = tuval.getBoundingClientRect();
     return { x: kutu.left + x, y: kutu.top + y };
@@ -284,7 +271,6 @@ const Sahne = (() => {
     Pikseller.topVuruldu(vurulan.x, vurulan.y, Math.atan2(varis.y - onceki.y, varis.x - onceki.x));
   }
 
-  /** İlk top vurulan, diğerleri bağı kopanlar. Hepsi aşağı, oyuncunun eline düşer. */
   async function toplariDusur(toplar) {
     const b = olcu.birim;
     const baslangic = toplar.map((top, i) => {
@@ -312,7 +298,6 @@ const Sahne = (() => {
     efekt = { ...efekt, kivilcim: null, dusenler: [], parcalar: [] };
   }
 
-  /** Güzel kelimede hayvan iki kez zıplar. */
   async function hayvanSevin() {
     const { x, y } = ekranda(X(1.2), olcu.boy - olcu.birim);
     Pikseller.guzelKelime(x, y);
@@ -321,7 +306,6 @@ const Sahne = (() => {
     ciz();
   }
 
-  /** Gri harfler küle düşünce kovadan duman çıkar. */
   function kulTuttur() {
     const { x, y } = ekranda(X(6.77), Y(7.3));
     Pikseller.kuleGitti(x, y);
