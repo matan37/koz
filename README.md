@@ -89,6 +89,9 @@ node denge.js    # zorluk simülasyonu
 
 | Dosya | İçinde ne var |
 |---|---|
+| `index.html` | Oyunun sayfası, düğmeler ve pencereler |
+| `stil.css` | Renkler ve sayfa düzeni |
+| `uygulama.webmanifest` | Oyunu telefonun ana ekranına ekleme ayarları |
 | `mantik.js` | Oyunun kuralları, ekrandan bağımsız |
 | `oyun.js` | Oyunun akışı, dokunma, klavye, kayıt |
 | `cizim.js` | Toplar, soba ve animasyonlar |
