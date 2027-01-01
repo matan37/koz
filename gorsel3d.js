@@ -51,6 +51,9 @@ const Gorsel3D = (() => {
   let calisiyor = false;
   let kurZamani;
 
+  const perdeyiAc = () => document.getElementById("perde")?.classList.add("acik");
+  setTimeout(perdeyiAc, 12000);
+
   function kapat() {
     basamak = 0;
     motor = null;
@@ -60,6 +63,7 @@ const Gorsel3D = (() => {
     tuval?.remove();
     tuval = null;
     yenile();
+    perdeyiAc();
   }
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && motor?.hazir() && kurulan) guvenle(() => motor.kare(performance.now() / 1000, hafif))();
@@ -91,19 +95,19 @@ const Gorsel3D = (() => {
   }
 
   function manzara(arka, sira, tema) {
-    if (!basamak) return;
+    if (!basamak) return perdeyiAc();
     const kutu = arka.parentElement.getBoundingClientRect();
     const alan = document.getElementById("sahne").getBoundingClientRect();
     if (!kutu.width || !kutu.height) return;
     istenen = { sira, yer: tema.yer.ad, vakit: tema.vakit.ad, en: kutu.width, boy: kutu.height, alanEn: Math.min(alan.width, (alan.height / 8.05) * 8) };
     if (!motor) return baslat(arka);
     if (kurulan && kurulan.sira !== sira) {
-      tuval.style.transition = "none";
-      tuval.style.opacity = 0;
-      resimler = new Map();
-    } else if (kurulan && kurulan.en === istenen.en && kurulan.boy === istenen.boy && kurulan.alanEn === istenen.alanEn) return;
+      clearTimeout(kurZamani);
+      return guvenle(kurManzara)();
+    }
+    if (kurulan && kurulan.en === istenen.en && kurulan.boy === istenen.boy && kurulan.alanEn === istenen.alanEn) return;
     clearTimeout(kurZamani);
-    kurZamani = setTimeout(guvenle(kurManzara), kurulan?.sira === sira ? 180 : 0);
+    kurZamani = setTimeout(guvenle(kurManzara), kurulan ? 180 : 0);
   }
 
   const guvenle = (is) => () => {
@@ -139,9 +143,9 @@ const Gorsel3D = (() => {
     }
     hareketli = !sakin && sure <= HAFIF_SINIR;
     sayac = { basla: 0, adet: 0 };
-    tuval.style.transition = sakin ? "none" : "opacity 0.45s";
     tuval.style.opacity = 1;
     yenile();
+    perdeyiAc();
   }
   function olc(hafifMi) {
     motor.kare(0, hafifMi);
