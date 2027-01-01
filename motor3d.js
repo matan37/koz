@@ -302,7 +302,9 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
   const TAM = `#version 300 es
 out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,1,1);}`;
 
-  const DOKU = `${ORTAK}in vec2 vU;out vec4 o;uniform int uK;
+  const KATMAN = 16;
+  const DOKU = (k) => `${ORTAK}#define uK ${k}
+in vec2 vU;out vec4 o;
 float pn(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(h21(mod(i,n)),h21(mod(i+vec2(1,0),n)),f.x),mix(h21(mod(i+vec2(0,1),n)),h21(mod(i+1.,n)),f.x),f.y);}
 float pf(vec2 u,float n){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*pn(u*n,n);n*=2.;a*=.5;}return s;}
@@ -491,7 +493,7 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       hayvan: [ANA_V("#define HAYVAN"), ANA_F("#define HAYVAN")],
       hayvanKil: [ANA_V("#define HAYVAN\n#define KIL"), ANA_F("#define HAYVAN\n#define KIL")],
       golge: [GOLGE_V, GOLGE_F],
-      doku: [TAM, DOKU],
+      ...Object.fromEntries(Array.from({ length: KATMAN }, (_, k) => [`doku${k}`, [TAM, DOKU(k)]])),
       gok: [TAM, GOK_F],
       hacim: [TAM, HACIM_F],
       bulanik: [TAM, BULANIK_F],
@@ -676,7 +678,6 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       else gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, bas * 4);
     }
 
-    const KATMAN = 16;
     let dokular;
     const hamOrnek = gl.createSampler();
     gl.samplerParameteri(hamOrnek, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -692,11 +693,10 @@ void main(){vec4 c=texture(uA,vU);o=c.a<.004?vec4(0):vec4(bitir(c.rgb/c.a*uPoz),
       const fb = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.viewport(0, 0, boyut, boyut);
-      kullan("doku");
       gl.disable(gl.BLEND);
       for (let i = 0; i < KATMAN; i++) {
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, dokular, 0, i);
-        gl.uniform1i(yer("uK"), i);
+        kullan(`doku${i}`);
         tamEkran();
       }
       gl.deleteFramebuffer(fb);
