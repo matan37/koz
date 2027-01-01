@@ -670,3 +670,32 @@ dialog .kapat {
     border-color: #c9a98c;
   }
 }
+
+#perde {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 46%, #6a2a14, #2c2629 62%);
+  color: #fff3e2;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+#perde.acik {
+  opacity: 0;
+  visibility: hidden;
+}
+#perde b {
+  font: 64px "Alfa Slab One", serif;
+  color: #ffc93c;
+  text-shadow: 0 0 34px #f2701d;
+  animation: perdeNefes 1.4s ease-in-out infinite;
+}
+@keyframes perdeNefes {
+  50% {
+    opacity: 0.6;
+  }
+}
